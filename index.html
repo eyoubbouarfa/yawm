@@ -859,6 +859,9 @@ function sunSVG(now,np,cmp){
     <line x1="10" y1="${H}" x2="350" y2="${H}" stroke="rgba(241,217,138,.55)" stroke-dasharray="3 3"/>
     <path d="${d}" fill="none" stroke="#F1D98A" stroke-width="2"/>`;
   marks.forEach(([n,t],i)=>{const x=X(hh(t)),y=Y(sunAlt(day,hh(t),la,ln)),ly=(i%2===0?108:122)+O,tx=Math.min(338,Math.max(22,x)),isN=np&&n===np[0]&&Math.abs(np[1]-t)<36e5;
+    /* Lever du soleil : simple trait sur l'horizon, pour ne pas le confondre avec une prière */
+    if(n==="Lever"){g+=`<line x1="${x}" y1="${H-7}" x2="${x}" y2="${ly-9}" stroke="rgba(241,217,138,.3)" stroke-dasharray="2 2"/><line x1="${x}" y1="${H-7}" x2="${x}" y2="${H+7}" stroke="#F1D98A" stroke-width="2.2"/>
+      <text x="${tx}" y="${ly}" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.6)" font-style="italic" font-family="${F}">lever ${hm(t)}</text>`;return}
     g+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${ly-9}" stroke="rgba(241,217,138,${isN?.8:.35})"/><circle cx="${x}" cy="${y}" r="${isN?4.5:3.2}" fill="${isN?"#F1D98A":"#0A3F2B"}" stroke="#F1D98A" stroke-width="1.5"/>
       <text x="${tx}" y="${ly}" text-anchor="middle" font-size="9.5" fill="#fff" font-family="${F}"${isN?' font-weight="700"':""}>${n} <tspan fill="#F1D98A" font-weight="700">${hm(t)}</tspan></text>`});
   const lx=Math.min(318,Math.max(42,nx));
