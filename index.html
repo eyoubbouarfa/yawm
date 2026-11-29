@@ -402,6 +402,15 @@ select,input[type=time]{width:100%;max-width:100%;min-width:0;padding:9px 10px;b
 details summary{cursor:pointer;font-weight:600}
 @media (prefers-reduced-motion:reduce){.sh .chev{transition:none}}
 @media (max-width:360px){.times div{font-size:10px}.times div b{font-size:13px}nav.bar a{font-size:10px}}
+/* Unités : l'obligatoire en avant, le facultatif en retrait de teinte */
+.rg.sun,.rg.opt,.rg.wit{opacity:.45}
+.rg.fard small{color:var(--accent);font-weight:700}
+.rkleg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:12px 0 4px;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.rkleg .rg small{font-size:12.5px;color:var(--ink)}
+.rkleg .rg.fard small{color:var(--accent)}
+.rkleg .rg .bars i{height:13px}
+/* Fil passé : l'heure et le nom de la prière, rien d'autre */
+.tl .step.past .chev{display:none}
 /* Bouton Réglages toujours visible pendant le défilement */
 .gear,.band>.gear,.band.closed .gear,.pagehead .gear{position:fixed;top:calc(8px + env(safe-area-inset-top));right:max(12px,calc(50% - 328px));z-index:12;width:38px;height:38px;background:rgba(6,42,28,.82);color:#F1D98A;border:1px solid rgba(241,217,138,.6);box-shadow:0 4px 14px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .pagehead h1,.pagehead p{padding-right:46px}
@@ -650,8 +659,10 @@ function vChemin(){
   if(fKey!==LASTNP){OPEN.clear();if(fKey&&fKey!=="fin")OPEN.add(fKey);LASTNP=fKey}
   FOCUSGRACE=grace;
   const lvl=i=>i===iF?0:1;NOWNP=NP;
+  h+=`<div class="rkleg"><span class="rg fard"><span class="bars"><i></i><i></i></span><small>obligatoire</small></span><span class="rg sun"><span class="bars"><i></i><i></i></span><small>surérogatoire régulière</small></span><span class="rg opt"><span class="bars"><i></i><i></i></span><small>recommandée</small></span><span class="rg wit"><span class="bars"><i></i><i></i></span><small>Shaf' et Witr</small></span></div>`;
   h+=`<div class="tl" id="tl"><div class="fill" id="fill"></div><div class="rest" id="rest"></div>`;
   st.forEach((p,i)=>{
+    if(i<D.cur&&!p.p)return; /* fil passé : uniquement les prières */
     const items=J.filter(x=>x.step===p.k);
     const isNext=NP&&NP[2]===p.k;
     const state=(i<D.cur?"past":i===D.cur?"cur":"")+(isNext?" next":"")+(OPEN.has(p.k)?" open":"")+" lvl"+lvl(i);
@@ -667,10 +678,9 @@ function vChemin(){
     if(i===D.cur)h+=`<div class="now nowsky" id="now"><div class="nowt" data-nowt>Maintenant · ${hm(now)}<span></span></div></div>`;
   });
   const finNext=NP&&NP[2]==="fin";
-  h+=`<div class="step prayer lvl${lvl(st.length)} ${finNext?"next":""}" id="st-fin"><span class="dot"></span><div class="sh" style="cursor:default"><span class="tm">${hm(T.maghrib)}</span><span class="ti">Maghrib${finNext?`<span class="nextb">prochaine · dans <span data-cd="${NP[1].getTime()}">${until(NP[1])}</span></span>`:""}<span class="sub">Un nouveau jour commence</span></span><span></span></div></div></div>`;
+  h+=`<div class="step prayer lvl${lvl(st.length)} ${finNext?"next":""}" id="st-fin"><span class="dot"></span><div class="sh" style="cursor:default"><span class="tm">${hm(T.maghrib)}</span><span class="ti">Maghrib${finNext?`<span class="nextb">prochaine · dans <span data-cd="${NP[1].getTime()}">${until(NP[1])}</span></span>`:""}<span class="sub">Un nouveau jour commence</span>${rakaBars("maghrib")}</span><span></span></div></div></div>`;
   const all=J.filter(x=>x.step==="journee");
-  h+=`<p class="src rkleg" style="margin-top:14px"><span class="rg fard"><span class="bars"><i></i></span></span> obligatoire <span class="rg sun"><span class="bars"><i></i></span></span> surérogatoire régulière <span class="rg opt"><span class="bars"><i></i></span></span> recommandée <span class="rg wit"><span class="bars"><i></i></span></span> Shaf' et Witr</p>
-    <p class="src" style="margin-top:6px">Horaires pour ${esc(placeName())}, méthode ${esc(METHODS[S.method].n)}. Bordure dorée : texte arabe du recueil d'origine. Bordure orange : référence encore à vérifier.</p>
+  h+=`<p class="src" style="margin-top:14px">Horaires pour ${esc(placeName())}, méthode ${esc(METHODS[S.method].n)}. Bordure dorée : texte arabe du recueil d'origine. Bordure orange : référence encore à vérifier.</p>
     <div class="allday"><h4>Tout au long de la journée</h4>${all.map(x=>{const i=J.indexOf(x),ph=PHON[x.id||x.num]||"";return `<button class="adr" data-j="${i}"><span class="t">${esc(x.s)}</span>${ph?`<span class="ph">${esc(ph)}</span>`:""}<span class="g">${esc(clean(x.g).replace(/\s*\(.*\)/,""))}</span></button>`}).join("")}</div>`;
   $app.innerHTML=h;
   bindCards($app);
@@ -1549,9 +1559,15 @@ async function openHadith(id){
 }
 
 /* ---------- Réglages ---------- */
-function vReglages(){
+async function showVersion(){
+  const el=document.getElementById("appver");if(!el)return;let v="";
+  try{const k=(await caches.keys()).map(x=>(x.match(/-v(\d+)$/)||[])[1]).filter(Boolean).map(Number);if(k.length)v="Version "+Math.max(...k)}catch(e){}
+  const d=new Date(document.lastModified);
+  el.textContent=(v||"Version web")+(isNaN(d)?"":" · mise à jour du "+d.toLocaleString("fr-FR",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}));
+}
+function vReglages(){setTimeout(showVersion,0);
   const T=islamicDay(new Date()).B;
-  $app.innerHTML=`<div class="pagehead"><h1>Réglages</h1><p>Les horaires et la chronologie en dépendent.</p></div>
+  $app.innerHTML=`<div class="pagehead"><h1>Réglages</h1><p>Les horaires et la chronologie en dépendent.</p><p class="src" id="appver" style="margin:4px 0 0">Version…</p></div>
   <div class="box">
     <h3>Ma position</h3>
     <p style="margin:0"><b>${esc(placeName())}</b> <span class="src">(${LL()[0].toFixed(2)}, ${LL()[1].toFixed(2)})</span></p>
