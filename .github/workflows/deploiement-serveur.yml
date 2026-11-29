@@ -1,0 +1,36 @@
+# Mise en ligne du serveur de notifications Nahar sur Cloudflare
+# Auteur : Eyoub Bouarfa
+# À chaque modification de notifs/worker.js, le code est envoyé à Cloudflare.
+# La base D1 et le déclencheur de chaque minute sont conservés.
+# Secret requis : CLOUDFLARE_API_TOKEN (Settings > Secrets and variables > Actions).
+name: Mise en ligne du serveur
+on:
+  push:
+    branches: [main]
+    paths: [notifs/worker.js]
+  workflow_dispatch:
+env:
+  ACCOUNT: 688d78596bf9a1d3ebcf05233f727718
+  SCRIPT: yawm-notifs
+jobs:
+  deploiement:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Envoi à Cloudflare
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::Secret CLOUDFLARE_API_TOKEN manquant"; exit 1; }
+          API="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts/$SCRIPT"
+          date=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/settings" | python3 -c "import json,sys;print((json.load(sys.stdin).get('result') or {}).get('compatibility_date') or '2024-11-01')")
+          echo "Date de compatibilité : $date"
+          printf '{"main_module":"worker.js","compatibility_date":"%s","keep_bindings":["d1"]}' "$date" > meta.json
+          curl -s -X PUT "$API" -H "Authorization: Bearer $TOKEN" \
+            -F "metadata=<meta.json;type=application/json" \
+            -F "worker.js=@notifs/worker.js;filename=worker.js;type=application/javascript+module" > out.json
+          python3 -c "import json;r=json.load(open('out.json'));print('Réussi' if r.get('success') else r.get('errors'));exit(0 if r.get('success') else 1)"
+      - name: Vérification
+        run: |
+          sleep 90
+          curl -s "https://yawm-notifs.reflexions-sami.workers.dev/health"; echo

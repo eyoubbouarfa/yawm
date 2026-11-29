@@ -147,8 +147,9 @@ export default {
         const lr = await env.DB.prepare("SELECT v FROM conf WHERE k='lastRun'").first();
         const s = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM subs) subs, (SELECT COUNT(*) FROM subs WHERE fail>=3) broken, (SELECT COUNT(*) FROM events) events, (SELECT COUNT(*) FROM subs WHERE id NOT IN (SELECT DISTINCT sid FROM events)) empty").first();
         const st = await env.DB.prepare("SELECT COALESCE(SUM(sent),0) sent, COALESCE(SUM(failed),0) failed FROM stats WHERE day IN (?,?)").bind(day, yday).first();
+        const le = await env.DB.prepare("SELECT v FROM conf WHERE k='lastErr'").first();
         const lastRun = lr ? +lr.v : 0, cronOk = now - lastRun < 10 * 60000;
-        return json({ ok: cronOk, version: 2, cronMinutesAgo: lastRun ? Math.round((now - lastRun) / 60000) : null, ...s, sent48h: st.sent, failed48h: st.failed });
+        return json({ ok: cronOk, version: 3, cronMinutesAgo: lastRun ? Math.round((now - lastRun) / 60000) : null, ...s, sent48h: st.sent, failed48h: st.failed, lastError: le ? le.v : null });
       }
       if (req.method !== "POST") return json({ error: "méthode" }, 405);
       const d = await req.json();
@@ -200,5 +201,10 @@ export default {
       return json({ error: String(e && e.message || e) }, 500);
     }
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil(run(env)); }
+  async scheduled(ev, env, ctx) {
+    ctx.waitUntil(run(env).catch(async e => {
+      console.error("envoi", e);
+      await env.DB.prepare("INSERT OR REPLACE INTO conf(k,v) VALUES('lastErr',?)").bind(new Date().toISOString() + " " + String(e && e.stack || e).slice(0, 500)).run().catch(() => {});
+    }));
+  }
 };
