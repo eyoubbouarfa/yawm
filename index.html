@@ -402,6 +402,9 @@ select,input[type=time]{width:100%;max-width:100%;min-width:0;padding:9px 10px;b
 details summary{cursor:pointer;font-weight:600}
 @media (prefers-reduced-motion:reduce){.sh .chev{transition:none}}
 @media (max-width:360px){.times div{font-size:10px}.times div b{font-size:13px}nav.bar a{font-size:10px}}
+/* Bouton Réglages toujours visible pendant le défilement */
+.gear,.band>.gear,.band.closed .gear,.pagehead .gear{position:fixed;top:calc(8px + env(safe-area-inset-top));right:max(12px,calc(50% - 328px));z-index:12;width:38px;height:38px;background:rgba(6,42,28,.82);color:#F1D98A;border:1px solid rgba(241,217,138,.6);box-shadow:0 4px 14px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pagehead h1,.pagehead p{padding-right:46px}
 </style>
 </head>
 <body>
@@ -942,15 +945,27 @@ function notifSupport(){
   return "ok";
 }
 const notifKey=()=>JSON.stringify([5,S.href,JSON.stringify((S.offi||{})[S.href]||[]),LL(),S.method,S.asr,notifOpts(),S.hsrc,S.hAdj||0,S.hOff||0]);
+const b64u=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64u=k=>Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")+"==".slice(0,(4-k.length%4)%4)),c=>c.charCodeAt(0));
+/* Abonnement toujours valide : recréé s'il a disparu ou si la clé du serveur a changé */
+async function ensureSub(reg,force){
+  let sub=await reg.pushManager.getSubscription();
+  if(sub&&!force&&S.keySub===sub.endpoint&&Date.now()-(S.keyAt||0)<6*3600e3)return sub;
+  let key=null;try{key=(await (await fetch(PUSH_URL+"/key",{cache:"no-store"})).json()).key}catch(e){}
+  if(!key){if(sub)return sub;throw new Error("Le serveur de notifications ne répond pas. Réessaie plus tard.")}
+  const cur=sub&&sub.options&&sub.options.applicationServerKey?b64u(sub.options.applicationServerKey):null;
+  if(sub&&cur&&cur!==key){await sub.unsubscribe().catch(()=>{});sub=null}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(key)});
+  S.keySub=sub.endpoint;S.keyAt=Date.now();save();return sub;
+}
 async function pushPost(path,data){const r=await fetch(PUSH_URL+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)});if(!r.ok)throw new Error("serveur "+r.status);return r.json()}
 let PUSHING=null;
 async function pushSync(force){
   if(PUSHING){await PUSHING.catch(()=>{});if(!force)return}
   PUSHING=(async()=>{try{
     if(!S.notifOn||notifSupport()!=="ok"||Notification.permission!=="granted")return;
-    const k=notifKey();if(!force&&S.pushKey===k&&Date.now()-(S.pushAt||0)<7*864e5)return;
-    const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
-    if(!sub){S.notifOn=false;save();return}
+    const reg=await navigator.serviceWorker.ready,sub=await ensureSub(reg,force);
+    const k=notifKey()+sub.endpoint;if(!force&&S.pushKey===k&&Date.now()-(S.pushAt||0)<20*3600000)return;
     const ev=notifEvents(30),res=await pushPost("/schedule",{sub:sub.toJSON(),events:ev});
     const nx=ev.slice().sort((a,b)=>a.t-b.t)[0];
     S.pushKey=k;S.pushAt=Date.now();S.pushN=res&&res.n||ev.length;S.pushNext=nx?[nx.t,nx.ti]:null;save();
@@ -960,11 +975,7 @@ async function pushSync(force){
 async function notifEnable(){
   const perm=await Notification.requestPermission();
   if(perm!=="granted")throw new Error("Notifications refusées. Autorise-les pour Nahar dans les réglages du téléphone.");
-  const reg=await navigator.serviceWorker.ready;
-  let sub=await reg.pushManager.getSubscription();
-  if(!sub){const {key}=await (await fetch(PUSH_URL+"/key")).json();
-    const raw=Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")+"==".slice(0,(4-key.length%4)%4)),c=>c.charCodeAt(0));
-    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw})}
+  await ensureSub(await navigator.serviceWorker.ready,true);
   S.notifOn=true;save();await pushSync(true);
   if(!S.pushAt)throw new Error("Le serveur de notifications ne répond pas. Réessaie plus tard.");
 }
@@ -973,7 +984,8 @@ async function notifDisable(){
   try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
     if(sub){await pushPost("/unsubscribe",{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}}catch(e){}
 }
-async function notifTest(){const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)throw new Error("Active d'abord les notifications.");await pushPost("/test",{sub:sub.toJSON()})}
+async function notifTest(){const reg=await navigator.serviceWorker.ready,sub=await ensureSub(reg,true);await pushPost("/test",{sub:sub.toJSON()});pushSync(true)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pushSync()});
 function notifBox(){
   const st=notifSupport();if(st==="off")return "";
   const o=notifOpts(),on=S.notifOn&&st==="ok"&&Notification.permission==="granted";
@@ -985,7 +997,7 @@ function notifBox(){
     <p style="margin:0" id="ntst">${msg}</p>
     ${st==="ok"?`${Object.entries(NOTIF_KINDS).map(([k,[n,d]])=>`<label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" data-nk="${k}" ${o[k]?"checked":""} style="margin-top:4px"><span>${n}<span class="src" style="display:block;font-weight:400">${d}</span>${k==="avant"?`<select id="navm" aria-label="Minutes avant la prière" style="margin-top:6px;font-weight:400">${[5,10,15].map(x=>`<option value="${x}" ${(+o.avm||10)===x?"selected":""}>${x} minutes avant</option>`).join("")}</select>`:""}</span></label>`).join("")}
     <div class="row">${on?`<button class="btn" id="noff">Désactiver</button><button class="btn gold" id="ntest">Tester</button>`:`<button class="btn primary" id="non">Activer les notifications</button>`}</div>`:""}
-    <p class="src" style="margin:0">L'appli prépare les rappels des 30 prochains jours et les remet au serveur d'envoi : des heures et des textes, sans ta position. Ils se renouvellent chaque semaine, ou dès qu'un réglage change.</p></div>`;
+    <p class="src" style="margin:0">L'appli prépare les rappels des 30 prochains jours et les remet au serveur d'envoi : des heures et des textes, sans ta position. Ils se renouvellent chaque jour à l'ouverture, ou dès qu'un réglage change.</p></div>`;
 }
 function bindNotif(){
   const m=t=>{const e=document.getElementById("ntst");if(e)e.textContent=t};

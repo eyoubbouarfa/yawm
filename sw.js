@@ -1,4 +1,4 @@
-const CACHE = "au-quotidien-v65";
+const CACHE = "au-quotidien-v67";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", "img/minaret.svg", "fonts/cormorant-italic-600.woff2", "fonts/arefruqaa.woff2",
   "data/journee.json", "data/jeune.json", "data/alimentation.json", "data/nawafil.json", "data/sourates.json", "data/themes.json", "data/versions.json",
   "data/coran_ar.json", "data/coran_hamidullah.json", "data/coran_maash.json", "data/coran_montada.json", "data/hadiths.json", "data/fiqh.json"];
@@ -31,4 +31,19 @@ self.addEventListener("notificationclick", e => {
     for (const c of L) if (c.url.startsWith(self.registration.scope) && "focus" in c) { c.navigate(url).catch(() => {}); return c.focus(); }
     return clients.openWindow(url);
   }));
+});
+
+// Abonnement renouvelé par le téléphone : on le remplace aussitôt sur le serveur
+const PUSH_URL = "https://yawm-notifs.reflexions-sami.workers.dev";
+self.addEventListener("pushsubscriptionchange", e => {
+  e.waitUntil((async () => {
+    const old = e.oldSubscription;
+    let sub = e.newSubscription;
+    if (!sub) {
+      const key = old && old.options && old.options.applicationServerKey;
+      if (!key) return;
+      sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    }
+    await fetch(PUSH_URL + "/resub", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ old: old ? old.endpoint : "", sub: sub.toJSON() }) });
+  })().catch(() => {}));
 });

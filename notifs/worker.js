@@ -151,6 +151,17 @@ export default {
         const res = await send(env, d.sub, { title: "Nahar", body: "Les notifications fonctionnent.", tag: "test" });
         return json({ ok: res.ok, status: res.status }, res.ok ? 200 : 502);
       }
+      if (url.pathname === "/resub") {
+        if (!validSub(d.sub) || typeof d.old !== "string") return json({ error: "données" }, 400);
+        const oid = await sha(d.old), nid = await sha(d.sub.endpoint);
+        if (oid === nid) return json({ ok: true });
+        await env.DB.batch([
+          env.DB.prepare("INSERT OR REPLACE INTO subs(id, sub, updated) VALUES(?,?,?)").bind(nid, JSON.stringify({ endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth } }), Date.now()),
+          env.DB.prepare("UPDATE events SET sid=? WHERE sid=?").bind(nid, oid),
+          env.DB.prepare("DELETE FROM subs WHERE id=?").bind(oid)
+        ]);
+        return json({ ok: true });
+      }
       if (url.pathname === "/unsubscribe") {
         if (typeof d.endpoint !== "string") return json({ error: "données" }, 400);
         await forget(env, await sha(d.endpoint));
