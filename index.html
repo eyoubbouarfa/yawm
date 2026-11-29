@@ -402,6 +402,33 @@ select,input[type=time]{width:100%;max-width:100%;min-width:0;padding:9px 10px;b
 details summary{cursor:pointer;font-weight:600}
 @media (prefers-reduced-motion:reduce){.sh .chev{transition:none}}
 @media (max-width:360px){.times div{font-size:10px}.times div b{font-size:13px}nav.bar a{font-size:10px}}
+/* Chemine : bandeau compact et collant, date et lieu discrets, prière en vedette */
+.band.stick{position:sticky;top:0;z-index:5}
+.band.cmp{padding:8px 16px 6px;gap:2px}
+.band.cmp .bm{height:120%;top:-6px}
+.bdate{font-size:12px;color:rgba(255,255,255,.6);padding-right:44px;letter-spacing:.02em}
+.bfocus{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px;padding-right:44px}
+.bfocus h1{font-size:24px;line-height:1.1;margin:0}
+.bfocus h1 small{font-family:var(--body);font-size:15px;font-weight:600;color:#F1D98A}
+.bfocus .bnext{font-size:12.5px;opacity:.7}
+.band.cmp .skytabs{position:absolute;right:16px;top:44px;margin:0}
+.band.cmp .skytabs button{font-size:10.5px;padding:1px 7px}
+.band.cmp .skywrap svg{max-height:118px;margin:0 auto}
+.band.cmp .btog{position:absolute;right:12px;bottom:4px;margin:0;padding:0 9px;font-size:10px;line-height:15px}
+.band.cmp .times{margin-top:4px}
+/* Apprendre : groupes repliés (piliers, divergences) et preuve sous chaque sunna */
+.fproof{display:block;font-family:var(--body);font-size:12px;font-weight:500;color:var(--muted);margin-top:3px;line-height:1.35}
+.fproof .pill{font-size:10.5px;padding:0 6px;margin-right:4px}
+.fgroup{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px}
+.fgroup>summary{list-style:none;cursor:pointer;padding:12px 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.fgroup>summary::-webkit-details-marker{display:none}
+.fgroup>summary::after{content:"▾";position:absolute;right:14px;top:14px;color:var(--muted)}
+.fgroup>summary{position:relative;padding-right:24px}
+.fgroup[open]>summary::after{content:"▴"}
+.fgroup .fgt{font-family:var(--display);font-size:19px;color:var(--ink)}
+.fgroup>summary small{flex-basis:100%;color:var(--muted);font-size:12px}
+.fgroup.imp{border:2px solid var(--gold)}
+.fgroup .flist{padding-bottom:10px}
 /* Unités : l'obligatoire en avant, le facultatif en retrait de teinte */
 .rg.sun,.rg.opt,.rg.wit{opacity:.45}
 .rg.fard small{color:var(--accent);font-weight:700}
@@ -522,7 +549,8 @@ function islamicDay(now){
   const steps=[
     {k:"maghrib",n:"Maghrib",s:A.maghrib,p:1,intro:"Le jour islamique commence au coucher du soleil."},
     {k:"isha",n:"Isha",s:A.isha,p:1},
-    {k:"coucher",n:"Coucher",s:bed,intro:"Heure réglable dans les Réglages."},
+    /* sans heure affichée : placé juste avant le dernier tiers de la nuit */
+    {k:"coucher",n:"Avant de dormir",s:new Date(lastThird.getTime()-60000),nt:1,intro:"Après Isha, au moment de dormir : les gestes de la Sunna, chacun avec sa preuve."},
     {k:"tiers",n:"Dernier tiers de la nuit",s:lastThird,intro:"Le temps où il est bon de se lever pour prier, lire et invoquer."},
     {k:"fajr",n:"Fajr",s:B.fajr,p:1},
     {k:"lever",n:"Lever du soleil",s:B.sunrise,intro:"Invocations du matin."},
@@ -634,20 +662,26 @@ function bindCards(root){root.querySelectorAll("[data-j]").forEach(b=>b.onclick=
 function vChemin(){
   const now=new Date(),D=islamicDay(now),st=D.steps,cur=st[D.cur],next=st[D.cur+1];
   document.documentElement.style.setProperty("--phase",PHASE[cur.k]);
-  const dateStr=D.end.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  const dateStr=D.end.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"}).replace(/^./,c=>c.toUpperCase()).replace(/\.$/,"");
   const T=D.B,tl=[["Fajr",T.fajr,"fajr"],["Lever",T.sunrise,"lever"],["Dhuhr",T.dhuhr,"dhuhr"],["Asr",T.asr,"asr"],["Maghrib",T.maghrib,"maghrib"],["Isha",D.A.isha,"isha"]];
   const PR=[["Maghrib",D.A.maghrib,"maghrib"],["Isha",D.A.isha,"isha"],["Fajr",T.fajr,"fajr"],["Dhuhr",T.dhuhr,"dhuhr"],["Asr",T.asr,"asr"],["Maghrib",T.maghrib,"fin"]];
   const NP=PR.find(x=>x[1]>now);
   const nextCell=NP?(NP[2]==="fin"?"maghrib":NP[2]):null;
-  const bOpen=!!S.bandOpen,sky=bOpen?(S.sky||"sun"):"sun";
-  let h=`<header class="band stick ${bOpen?"":"closed"}">${GEAR}<img class="bm" src="img/minaret.svg" alt="">
-    ${bOpen?`<span class="eyebrow">Jour du ${esc(dateStr)} · ${esc(placeName())}</span>
-    <h1>${esc(cur.n)}</h1><span class="meta">${NP?`Prochaine prière : <b>${esc(NP[0])}</b> à ${hm(NP[1])}, dans <span data-cd="${NP[1].getTime()}">${until(NP[1])}</span>`:""}</span>
+  const bOpen=S.bandOpen!==false,sky=bOpen?(S.sky||"sun"):"sun";
+  /* En vedette : la prière entrée il y a moins de 30 min, sinon la suivante */
+  const c0=st[D.cur],rec=!!(c0&&c0.p&&now-c0.s<GRACE_MS);
+  const cdn=NP?`<span data-cd="${NP[1].getTime()}">${until(NP[1])}</span>`:"";
+  const focus=rec?`<h1>${esc(c0.n)} <small>depuis <span data-since="${c0.s.getTime()}">${since(c0.s)}</span></small></h1>${NP?`<span class="meta bnext">Puis ${esc(NP[0])} à ${hm(NP[1])} · dans ${cdn}</span>`:""}`
+    :(NP?`<h1>${esc(NP[0])} <small>dans ${cdn}</small></h1><span class="meta bnext">à ${hm(NP[1])}</span>`:"");
+  const focusMini=rec?`${esc(c0.n)} · depuis <span data-since="${c0.s.getTime()}">${since(c0.s)}</span>`:(NP?`${esc(NP[0])} · dans ${cdn}`:"");
+  let h=`<header class="band stick ${bOpen?"cmp":"closed"}">${GEAR}<img class="bm" src="img/minaret.svg" alt="">
+    ${bOpen?`<span class="bdate">${esc(dateStr)} · ${esc(placeName())}</span>
+    <div class="bfocus">${focus}</div>
     <div class="skytabs" role="tablist">${[["times","Horaires"],["sun","Soleil"],["moon","Lune"]].map(([k,n])=>`<button class="${sky===k?"on":""}" data-sky="${k}">${n}</button>`).join("")}</div>`
-    :`<div class="brow"><span class="bmini">${esc(cur.n)} · ${esc(placeName())}</span><button class="btog" id="btog" aria-expanded="false" aria-label="Déplier le bandeau">Soleil, lune ▾</button></div>`}
+    :`<div class="brow"><span class="bmini">${focusMini}</span><button class="btog" id="btog" aria-expanded="false" aria-label="Déplier le bandeau">Soleil, lune ▾</button></div>`}
     ${sky==="times"?`<div class="times">${tl.map(([n,t,k])=>`<div class="${k===nextCell?"next":""}">${n}<b>${hm(k===nextCell&&NP?NP[1]:t)}</b>${k===nextCell&&NP?`<i data-cd="${NP[1].getTime()}">${until(NP[1])}</i>`:""}</div>`).join("")}</div>`
-      :(sky==="sun"?`<div class="skywrap" data-mini="${bOpen?0:1}">${bOpen?sunSVG(now,NP):sunMini(now,NP)}</div>`:moonPanel(now))}
-    ${bOpen?`<button class="btog" id="btog" aria-expanded="true" aria-label="Replier le bandeau">Replier ▴</button>`:""}</header>`;
+      :(sky==="sun"?`<div class="skywrap" data-mini="${bOpen?0:1}">${bOpen?sunSVG(now,NP,1):sunMini(now,NP)}</div>`:moonPanel(now))}
+    ${bOpen?`<button class="btog" id="btog" aria-expanded="true" aria-label="Replier le bandeau">▴</button>`:""}</header>`;
   if(D.friday){
     const fr=J.filter(x=>x.step==="vendredi");
     h+=`<div class="friday"><div><strong>Vendredi</strong> · du jeudi au Maghrib au vendredi au Maghrib. Lire la sourate Al-Kahf en entier, et retenir ses dix premiers versets.</div>
@@ -668,7 +702,7 @@ function vChemin(){
     const state=(i<D.cur?"past":i===D.cur?"cur":"")+(isNext?" next":"")+(OPEN.has(p.k)?" open":"")+" lvl"+lvl(i);
     const subtitle=[items.length?items.length+" pratique"+(items.length>1?"s":""):"",p.p?"prière obligatoire":""].filter(Boolean).join(" · ");
     h+=`<div class="step ${state} ${p.p?"prayer":""}" id="st-${p.k}"><span class="dot"></span>
-      <button class="sh" aria-expanded="${OPEN.has(p.k)}"><span class="tm">${hm(p.s)}</span><span class="ti">${esc(p.n)}${grace&&i===D.cur?`<span class="nextb">entrée · depuis <span data-since="${p.s.getTime()}">${since(p.s)}</span></span>`:""}${isNext?`<span class="nextb">prochaine · dans <span data-cd="${NP[1].getTime()}">${until(NP[1])}</span></span>`:""}<span class="sub">${esc(subtitle||"Pas de pratique propre pour l'instant")}</span>${rakaBars(p.k)}</span>${CHEV}</button>
+      <button class="sh" aria-expanded="${OPEN.has(p.k)}"><span class="tm">${p.nt?"":hm(p.s)}</span><span class="ti">${esc(p.n)}${grace&&i===D.cur?`<span class="nextb">entrée · depuis <span data-since="${p.s.getTime()}">${since(p.s)}</span></span>`:""}${isNext?`<span class="nextb">prochaine · dans <span data-cd="${NP[1].getTime()}">${until(NP[1])}</span></span>`:""}<span class="sub">${esc(subtitle||"Pas de pratique propre pour l'instant")}</span>${rakaBars(p.k)}</span>${CHEV}</button>
       <div class="sbody">${p.intro?`<p class="intro">${esc(p.intro)}</p>`:""}
         ${items.length?`<div class="cards">${items.map(x=>card(x,1)).join("")}</div>`:""}
         ${p.p&&SUNNA[p.k]?`<p class="intro"><b>Surérogatoires :</b> ${esc(SUNNA[p.k])}. <a href="#dhikr" data-nawafil>Détails</a></p>`:""}
@@ -698,7 +732,7 @@ function vChemin(){
 }
 let USERMOVED=false,HIDDENAT=0;
 function centerNow(force){if(view!=="chemin"||(USERMOVED&&!force))return;const n=FOCUSGRACE?document.querySelector(".tl .step.lvl0"):document.getElementById("now");if(!n)return;
-  requestAnimationFrame(()=>{const a=n.getBoundingClientRect(),bd=document.querySelector(".band.stick.closed"),y=window.scrollY+a.top-(bd?bd.offsetHeight:0)-44;window.scrollTo({top:Math.max(0,y)})})}
+  requestAnimationFrame(()=>{const a=n.getBoundingClientRect(),bd=document.querySelector(".band.stick"),y=window.scrollY+a.top-(bd?bd.offsetHeight:0)-44;window.scrollTo({top:Math.max(0,y)})})}
 ["touchstart","wheel","keydown"].forEach(ev=>addEventListener(ev,()=>{if(!document.querySelector(".splash"))USERMOVED=true},{passive:true}));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")HIDDENAT=Date.now();else{if(HIDDENAT&&Date.now()-HIDDENAT>1800000)gcStart();if(HIDDENAT&&Date.now()-HIDDENAT>30000&&view==="chemin"){USERMOVED=false;route();}}});
 let SCROLLNEXT=true;
@@ -715,7 +749,7 @@ setInterval(()=>{
   if((cs.k!==LASTCUR||g!==FOCUSGRACE)&&!$dlg.innerHTML){SCROLLNEXT=!USERMOVED;vChemin();return}
   document.querySelectorAll("[data-since]").forEach(e=>e.textContent=since(new Date(+e.dataset.since)));
   document.querySelectorAll("[data-cd]").forEach(e=>e.textContent=until(new Date(+e.dataset.cd)));
-  const nt=document.querySelector("#now [data-nowt]");if(nt)nt.firstChild.textContent="Maintenant · "+hm(new Date());const c=document.querySelector(".band .skywrap");if(c)c.innerHTML=c.dataset.mini==="1"?sunMini(new Date(),NOWNP):sunSVG(new Date(),NOWNP);
+  const nt=document.querySelector("#now [data-nowt]");if(nt)nt.firstChild.textContent="Maintenant · "+hm(new Date());const c=document.querySelector(".band .skywrap");if(c)c.innerHTML=c.dataset.mini==="1"?sunMini(new Date(),NOWNP):sunSVG(new Date(),NOWNP,1);
 },30000);
 function openAfter(){
   const a=J.filter(x=>x.step==="apres");
@@ -736,7 +770,7 @@ function openItem(x){
   }else{
     h+=`<p><span class="pill warn">À vérifier</span></p><p>${esc(x.ref)}</p><p class="src">Ce hadith n'est ni dans HadeethEnc ni dans les recueils intégrés à l'appli. Vérifie son texte et son grade avant de t'appuyer dessus.</p>`;
   }
-  if(x.aw)h+=`<p class="aw">Allah seul sait.</p>`;
+  if(x.aw)h+=`<p class="aw">Allah seul sait. والله أعلم</p>`;
   sheet(h);
   const f=document.getElementById("full");if(f)f.onclick=()=>openHadith(x.id);
 }
@@ -812,9 +846,9 @@ function sunAlt(date,hours,lat,lng){
   return asin(sin(lat)*sin(sp.decl)+cos(lat)*cos(sp.decl)*cos(H));
 }
 const hh0=t=>t.getHours()+t.getMinutes()/60;
-function sunSVG(now,np){
+function sunSVG(now,np,cmp){
   const [la,ln]=LL(),day=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const P=prayerTimes(day,la,ln,METHODS[S.method],S.asr),O=30,H=58+O;
+  const P=prayerTimes(day,la,ln,METHODS[S.method],S.asr),O=cmp?4:30,H=58+O;
   const peak=Math.max(10,sunAlt(day,hh0(P.dhuhr),la,ln)),X=h=>10+h/24*340,Y=a=>a>0?H-a*(40/peak):H-Math.max(-40,a)*0.85;
   let d="";for(let m=0;m<=1440;m+=10){const h=m/60;d+=(m?"L":"M")+X(h).toFixed(1)+" "+Y(sunAlt(day,h,la,ln)).toFixed(1)}
   const hh=t=>t.getHours()+t.getMinutes()/60;
@@ -828,10 +862,10 @@ function sunSVG(now,np){
     g+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${ly-9}" stroke="rgba(241,217,138,${isN?.8:.35})"/><circle cx="${x}" cy="${y}" r="${isN?4.5:3.2}" fill="${isN?"#F1D98A":"#0A3F2B"}" stroke="#F1D98A" stroke-width="1.5"/>
       <text x="${tx}" y="${ly}" text-anchor="middle" font-size="9.5" fill="#fff" font-family="${F}"${isN?' font-weight="700"':""}>${n} <tspan fill="#F1D98A" font-weight="700">${hm(t)}</tspan></text>`});
   const lx=Math.min(318,Math.max(42,nx));
-  g+=`<line x1="${nx}" y1="${np?29:13}" x2="${nx}" y2="${96+O}" stroke="rgba(255,255,255,.45)"/>
+  g+=`<line x1="${nx}" y1="${cmp?O:np?29:13}" x2="${nx}" y2="${96+O}" stroke="rgba(255,255,255,.45)"/>
     <circle cx="${nx}" cy="${Y(na)}" r="7" fill="${na>0?"#FFD86B":"#8A8F7A"}" stroke="#fff" stroke-width="1.5"/>
-    <text x="${lx}" y="10" text-anchor="middle" font-size="9.5" fill="#F1D98A" font-family="${F}">maintenant · ${hm(now)}</text>
-    ${np?`<text x="${Math.min(296,Math.max(64,nx))}" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="${F}">${esc(np[0])} dans <tspan fill="#F1D98A" data-cd="${np[1].getTime()}">${until(np[1])}</tspan></text>`:""}</svg>`;
+    ${cmp?"":`<text x="${lx}" y="10" text-anchor="middle" font-size="9.5" fill="#F1D98A" font-family="${F}">maintenant · ${hm(now)}</text>`}
+    ${np&&!cmp?`<text x="${Math.min(296,Math.max(64,nx))}" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="${F}">${esc(np[0])} dans <tspan fill="#F1D98A" data-cd="${np[1].getTime()}">${until(np[1])}</tspan></text>`:""}</svg>`;
   return g;
 }
 function sunMini(now,np){
@@ -871,7 +905,7 @@ function moonPanel(now){
   return `<div class="moon">${moonSVG(m.f)}<div><b>${m.name}</b> · éclairée à ${Math.round(m.ill*100)} %<br>
     ${h?`${h.d} ${HMONTHS[h.m-1]} ${h.y}`:""} · âge ${m.age.toFixed(1)} jours<br>
     <span class="ms">Pleine lune ${dd(m.nextFull)} · nouvelle lune ${dd(m.nextNew)}</span><br>
-    <span class="ms">Mois : ${esc(hijriStatus())} Allah seul sait.</span></div></div>${whiteBlock(now,true)}`;
+    <span class="ms">Mois : ${esc(hijriStatus())} Allah seul sait. والله أعلم</span></div></div>${whiteBlock(now,true)}`;
 }
 
 /* ---------- Jours blancs ---------- */
@@ -909,7 +943,7 @@ function whiteBlock(now,onDark){
   else{const k=days.findIndex((d,j)=>now<T[j].fajr);status=`Jour blanc ${k+1} sur 3 : jeûne dans <b data-cd="${T[k].fajr.getTime()}">${until(T[k].fajr)}</b>, au Fajr (${hm(T[k].fajr)})`}
   return `<div class="white ${onDark?"dark":""}"><div class="wt">Jours blancs · ${solarRange(days[0],3)}</div><div class="wh">(13, 14 et 15 ${HMONTHS[h.m-1]})</div>
     <div class="wmoons">${days.map((d,k)=>{const mi=moonInfo(new Date(d.getTime()+21*3600e3));return `<div class="${k===idx?"cur":""}">${moonSVG(mi.f,20)}<b>${d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})}</b><span>(${13+k})</span><span class="pc">lune à ${Math.round(mi.ill*100)} %</span></div>`}).join("")}</div>
-    <div class="wst">${status}</div><div class="wn">La récompense d'une année de jeûne est promise pour les trois jours accomplis. Allah seul sait.</div></div>`;
+    <div class="wst">${status}</div><div class="wn">La récompense d'une année de jeûne est promise pour les trois jours accomplis. Allah seul sait. والله أعلم</div></div>`;
 }
 /* ---------- Notifications (Web Push via le serveur Nahar) ---------- */
 const PUSH_URL="https://yawm-notifs.reflexions-sami.workers.dev";/* adresse du serveur Cloudflare, ex. https://yawm-notifs.xxx.workers.dev */
@@ -934,7 +968,7 @@ function notifEvents(nDays){
     const mois=white?HMONTHS[white.h.m-1]:"",span=white?(white.first===14?"14 et 15":"13, 14 et 15"):"";
     let ti,b;
     if(white&&white.k>1){
-      ti=`Jours blancs dans ${white.k} jours`;b=`${cap(solarRange(day(d,white.k),white.first===14?2:3))} (${span} ${mois}). La récompense d'une année de jeûne est promise pour les trois jours accomplis. Allah seul sait.`;
+      ti=`Jours blancs dans ${white.k} jours`;b=`${cap(solarRange(day(d,white.k),white.first===14?2:3))} (${span} ${mois}). La récompense d'une année de jeûne est promise pour les trois jours accomplis. Allah seul sait. والله أعلم`;
       if(dows.length){ti=`Demain : jeûne du ${dows[0]} · jours blancs dans ${white.k} jours`;b=`Formuler l'intention et prévoir le repas d'avant l'aube. Fajr à ${hm(N.fajr)}, rupture au Maghrib à ${hm(N.maghrib)}. `+b}
     }else{
       const what=[...dows.map(x=>"jeûne du "+x),...(white?["premier des jours blancs"]:[])].join(" et ");
@@ -1147,11 +1181,11 @@ function buildICS(kind,nDays){
       [["Fajr",P.fajr],["Dhuhr",P.dhuhr],["Asr",P.asr],["Maghrib",P.maghrib],["Isha",P.isha]].forEach(([n,t])=>add(t,`${n} ${hm(t)}`,APRES,10));
     }
     if(kind==="dhikr"){
-      add(P.sunrise,"Dhikr du matin","Ayat al-Kursî, puis Al-Ikhlâs, Al-Falaq et An-Nâs, trois fois chacune (Abû Dâwud, At-Tirmidhî). Invocation d'Abû Bakr. Protection jusqu'au soir : Allah seul sait.",10);
-      add(new Date(P.maghrib.getTime()+15*60000),"Dhikr du soir","Ayat al-Kursî, puis Al-Ikhlâs, Al-Falaq et An-Nâs, trois fois chacune. « Nous nous retrouvons au soir… » (Muslim). Protection jusqu'au matin : Allah seul sait.",10);
+      add(P.sunrise,"Dhikr du matin","Ayat al-Kursî, puis Al-Ikhlâs, Al-Falaq et An-Nâs, trois fois chacune (Abû Dâwud, At-Tirmidhî). Invocation d'Abû Bakr. Protection jusqu'au soir : Allah seul sait. والله أعلم",10);
+      add(new Date(P.maghrib.getTime()+15*60000),"Dhikr du soir","Ayat al-Kursî, puis Al-Ikhlâs, Al-Falaq et An-Nâs, trois fois chacune. « Nous nous retrouvons au soir… » (Muslim). Protection jusqu'au matin : Allah seul sait. والله أعلم",10);
       const [bh,bm]=S.bed.split(":").map(Number);let bed=new Date(d.getFullYear(),d.getMonth(),d.getDate(),bh,bm);if(bed<P.isha)bed=new Date(P.isha.getTime()+3600000);
-      add(bed,"Avant de dormir","Ayat al-Kursî : un gardien d'Allah jusqu'au matin (Sahîh al-Bukhârî 2311). Souffler dans ses mains et réciter Al-Ikhlâs, Al-Falaq, An-Nâs. 33 Subhân Allah, 33 Al-hamdu lillah, 34 Allâhu akbar. Allah seul sait.",5);
-      if(dow===4)add(new Date(P.maghrib.getTime()+20*60000),"Le vendredi commence","Le jour du vendredi a commencé au Maghrib. Lire la sourate Al-Kahf avant le Maghrib de demain ; retenir ses dix premiers versets (Sahîh Muslim 809). Allah seul sait.",5);
+      add(bed,"Avant de dormir","Ayat al-Kursî : un gardien d'Allah jusqu'au matin (Sahîh al-Bukhârî 2311). Souffler dans ses mains et réciter Al-Ikhlâs, Al-Falaq, An-Nâs. 33 Subhân Allah, 33 Al-hamdu lillah, 34 Allâhu akbar. Allah seul sait. والله أعلم",5);
+      if(dow===4)add(new Date(P.maghrib.getTime()+20*60000),"Le vendredi commence","Le jour du vendredi a commencé au Maghrib. Lire la sourate Al-Kahf avant le Maghrib de demain ; retenir ses dix premiers versets (Sahîh Muslim 809). Allah seul sait. والله أعلم",5);
       if(dow===5)add(new Date(P.dhuhr.getTime()-90*60000),"Vendredi : Al-Kahf et grand lavage","Grand lavage, se rendre tôt à la mosquée : les anges inscrivent les arrivants (Al-Bukhârî et Muslim). Lire Al-Kahf avant le Maghrib.",5);
     }
     if(kind==="nuit"){
@@ -1166,7 +1200,7 @@ function buildICS(kind,nDays){
       if(h&&h.m===12&&h.d===9)reasons.push("jour d'Arafat");
       if(h&&h.m===1&&(h.d===9||h.d===10))reasons.push(h.d===9?"Tâsoû'â'":"Âshoûrâ'");
       if(reasons.length&&!(h&&(h.m===9||(h.m===10&&h.d===1)||(h.m===12&&h.d>=10&&h.d<=13))))
-        add(new Date(P.isha.getTime()+30*60000),"Demain : jeûne du "+reasons.join(", "),`Formuler l'intention et prévoir le repas d'avant l'aube. Fajr demain à ${hm(N.fajr)}, rupture au Maghrib à ${hm(N.maghrib)}.${reasons.some(r=>/blanc/.test(r))?" Jours blancs : la récompense d'une année de jeûne est promise pour les trois jours accomplis. Allah seul sait.":""}`,0);
+        add(new Date(P.isha.getTime()+30*60000),"Demain : jeûne du "+reasons.join(", "),`Formuler l'intention et prévoir le repas d'avant l'aube. Fajr demain à ${hm(N.fajr)}, rupture au Maghrib à ${hm(N.maghrib)}.${reasons.some(r=>/blanc/.test(r))?" Jours blancs : la récompense d'une année de jeûne est promise pour les trois jours accomplis. Allah seul sait. والله أعلم":""}`,0);
     }
   }
   const now=icsDate(new Date());
@@ -1273,7 +1307,7 @@ async function vJeune(){
     h+=keyDayWarn(today);
     h+=whiteBlock(today,false);
     h+=`<div class="box"><h3>Prochains jours de jeûne</h3><div class="cards">${days.map(([d,t])=>`<div class="fday ${t.no?"no":""}"><span class="d">${d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})}</span><span><b>${esc(t.tags.join(" · "))}</b><br><span class="h">${t.h?t.h.d+" "+HMONTHS[t.h.m-1]:""}</span></span></div>`).join("")}</div>
-      <p class="src" style="margin:0">Mois : ${esc(hijriStatus())} Référence : ${esc(HREF[S.href])}. Ta mosquée peut annoncer un jour d'écart : choisis ta référence dans les Réglages. Allah seul sait.</p></div>`;
+      <p class="src" style="margin:0">Mois : ${esc(hijriStatus())} Référence : ${esc(HREF[S.href])}. Ta mosquée peut annoncer un jour d'écart : choisis ta référence dans les Réglages. Allah seul sait. والله أعلم</p></div>`;
     JE.forEach((sec,si)=>{h+=`<div class="box"><h3>${esc(sec.t)}</h3><p style="margin:0">${esc(sec.intro)}</p><div class="cards">${listCards(sec.items,"je"+si)}</div></div>`});
   }else{
     AL.forEach((sec,si)=>{h+=`<div class="box"><h3>${esc(sec.t)}</h3>${sec.intro?`<p style="margin:0">${esc(sec.intro)}</p>`:""}<div class="cards">${listCards(sec.items,"al"+si)}</div></div>`});
@@ -1325,7 +1359,7 @@ const sayCl=c=>/[ً-ْ]/.test(c)?c:(BARE[c]||(LETTERS.find(x=>x[0]===c)||[])[2]|
 const ZWJ="‍";
 function clusters(w){const out=[];for(const ch of w){if(/[ً-ْٰ]/.test(ch)&&out.length)out[out.length-1]+=ch;else out.push(ch)}return out}
 
-const ILL={"debout": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"8\" y1=\"94\" x2=\"92\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"2\"/><circle cx=\"50\" cy=\"13\" r=\"7\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"50,23 50,56\" stroke=\"var(--muted)\" stroke-width=\"8\"/><polyline points=\"50,29 53,43 60,37\" stroke=\"var(--gold)\" stroke-width=\"5\"/><polyline points=\"50,56 50,92 59,92\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "inclinaison": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"8\" y1=\"94\" x2=\"92\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"2\"/><polyline points=\"34,57 66,57\" stroke=\"var(--muted)\" stroke-width=\"8\"/><circle cx=\"75\" cy=\"57\" r=\"7\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"34,57 34,92 43,92\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"63,58 37,76\" stroke=\"var(--gold)\" stroke-width=\"5\"/></svg>", "prosternation": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"8\" y1=\"94\" x2=\"92\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"2\"/><polyline points=\"18,92 44,92 47,66\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"47,66 70,84\" stroke=\"var(--muted)\" stroke-width=\"8\"/><circle cx=\"77\" cy=\"87\" r=\"6\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"66,82 72,93 80,93\" stroke=\"var(--gold)\" stroke-width=\"5\"/></svg>", "assis": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"8\" y1=\"94\" x2=\"92\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"2\"/><polyline points=\"30,92 60,92 37,85\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"36,84 37,50\" stroke=\"var(--muted)\" stroke-width=\"8\"/><circle cx=\"38\" cy=\"41\" r=\"7\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"37,56 50,70 58,84\" stroke=\"var(--gold)\" stroke-width=\"5\"/></svg>", "salutation": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"8\" y1=\"94\" x2=\"92\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"2\"/><polyline points=\"30,92 60,92 37,85\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"36,84 37,50\" stroke=\"var(--muted)\" stroke-width=\"8\"/><circle cx=\"38\" cy=\"41\" r=\"7\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"37,56 50,70 58,84\" stroke=\"var(--muted)\" stroke-width=\"5\"/><path d=\"M48 33 q10 -8 16 2\" stroke=\"var(--gold)\" stroke-width=\"3.5\"/><path d=\"M64 35 l-6 -1 m6 1 l1 -6\" stroke=\"var(--gold)\" stroke-width=\"3.5\"/></svg>", "mains": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48 29,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"61,33 69,48 71,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--gold)\" stroke-width=\"4\" fill=\"var(--gold)\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--gold)\" stroke-width=\"4\" fill=\"var(--gold)\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "bouche": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><circle cx=\"50\" cy=\"19\" r=\"3.5\" fill=\"var(--gold)\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48 29,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"61,33 69,48 71,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "visage": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--gold)\" stroke-width=\"4\" fill=\"var(--gold)\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48 29,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"61,33 69,48 71,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "bras": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"31,48 29,64\" stroke=\"var(--gold)\" stroke-width=\"5\"/><circle cx=\"31\" cy=\"48\" r=\"2.6\" fill=\"var(--gold)\"/><polyline points=\"61,33 69,48\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"69,48 71,64\" stroke=\"var(--gold)\" stroke-width=\"5\"/><circle cx=\"69\" cy=\"48\" r=\"2.6\" fill=\"var(--gold)\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--gold)\" stroke-width=\"4\" fill=\"var(--gold)\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--gold)\" stroke-width=\"4\" fill=\"var(--gold)\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "tete": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><path d=\"M41 13 a9 9 0 0 1 18 0\" stroke=\"var(--gold)\" stroke-width=\"6\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48 29,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"61,33 69,48 71,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "pieds": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48 29,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"61,33 69,48 71,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--gold)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--gold)\" stroke-width=\"5\"/></svg>"};
+const ILL={"debout": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"8\" y1=\"94\" x2=\"92\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"2\"/><circle cx=\"50\" cy=\"13\" r=\"7\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"50,23 50,56\" stroke=\"var(--muted)\" stroke-width=\"8\"/><polyline points=\"50,29 53,43 60,37\" stroke=\"var(--gold)\" stroke-width=\"5\"/><polyline points=\"50,56 50,92 59,92\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "inclinaison": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"8\" y1=\"94\" x2=\"92\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"2\"/><polyline points=\"34,57 66,57\" stroke=\"var(--muted)\" stroke-width=\"8\"/><circle cx=\"75\" cy=\"57\" r=\"7\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"34,57 34,92 43,92\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"63,58 37,76\" stroke=\"var(--gold)\" stroke-width=\"5\"/></svg>", "prosternation": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"8\" y1=\"94\" x2=\"92\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"2\"/><polyline points=\"16,92 42,92 46,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"46,64 71,81\" stroke=\"var(--muted)\" stroke-width=\"8\"/><circle cx=\"80\" cy=\"87\" r=\"6\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"68,80 59,81 68,92 75,92\" stroke=\"var(--gold)\" stroke-width=\"5\"/></svg>", "assis": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"8\" y1=\"94\" x2=\"92\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"2\"/><polyline points=\"30,92 60,92 37,85\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"36,84 37,50\" stroke=\"var(--muted)\" stroke-width=\"8\"/><circle cx=\"38\" cy=\"41\" r=\"7\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"37,56 50,70 58,84\" stroke=\"var(--gold)\" stroke-width=\"5\"/></svg>", "salutation": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"8\" y1=\"94\" x2=\"92\" y2=\"94\" stroke=\"var(--line)\" stroke-width=\"2\"/><polyline points=\"30,92 60,92 37,85\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"36,84 37,50\" stroke=\"var(--muted)\" stroke-width=\"8\"/><circle cx=\"38\" cy=\"41\" r=\"7\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"37,56 50,70 58,84\" stroke=\"var(--muted)\" stroke-width=\"5\"/><path d=\"M48 33 q10 -8 16 2\" stroke=\"var(--gold)\" stroke-width=\"3.5\"/><path d=\"M64 35 l-6 -1 m6 1 l1 -6\" stroke=\"var(--gold)\" stroke-width=\"3.5\"/></svg>", "mains": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48 29,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"61,33 69,48 71,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--gold)\" stroke-width=\"4\" fill=\"var(--gold)\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--gold)\" stroke-width=\"4\" fill=\"var(--gold)\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "bouche": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><circle cx=\"50\" cy=\"19\" r=\"3.5\" fill=\"var(--gold)\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48 29,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"61,33 69,48 71,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "visage": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--gold)\" stroke-width=\"4\" fill=\"var(--gold)\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48 29,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"61,33 69,48 71,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "bras": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"31,48 29,64\" stroke=\"var(--gold)\" stroke-width=\"5\"/><circle cx=\"31\" cy=\"48\" r=\"2.6\" fill=\"var(--gold)\"/><polyline points=\"61,33 69,48\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"69,48 71,64\" stroke=\"var(--gold)\" stroke-width=\"5\"/><circle cx=\"69\" cy=\"48\" r=\"2.6\" fill=\"var(--gold)\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--gold)\" stroke-width=\"4\" fill=\"var(--gold)\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--gold)\" stroke-width=\"4\" fill=\"var(--gold)\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "tete": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><path d=\"M41 13 a9 9 0 0 1 18 0\" stroke=\"var(--gold)\" stroke-width=\"6\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48 29,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"61,33 69,48 71,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--muted)\" stroke-width=\"5\"/></svg>", "pieds": "<svg viewBox=\"0 0 100 100\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"50\" cy=\"16\" r=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><rect x=\"39\" y=\"29\" width=\"22\" height=\"33\" rx=\"9\" stroke=\"var(--muted)\" stroke-width=\"4\"/><polyline points=\"39,33 31,48 29,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"61,33 69,48 71,64\" stroke=\"var(--muted)\" stroke-width=\"5\"/><circle cx=\"29\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><circle cx=\"71\" cy=\"67\" r=\"3\" stroke=\"var(--muted)\" stroke-width=\"4\" fill=\"none\"/><polyline points=\"45,62 44,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"55,62 56,88\" stroke=\"var(--muted)\" stroke-width=\"5\"/><polyline points=\"44,88 44,93 37,93\" stroke=\"var(--gold)\" stroke-width=\"5\"/><polyline points=\"56,88 56,93 63,93\" stroke=\"var(--gold)\" stroke-width=\"5\"/></svg>"};
 let ASEG="lire",FSEG="ablutions";
 function asegRow(){return `<div class="row" style="margin-top:12px"><div class="seg"><button data-aseg="lire" class="${ASEG==="lire"?"on":""}">Lire l'arabe</button><button data-aseg="fiqh" class="${ASEG==="fiqh"?"on":""}">Ablutions et prière</button></div></div>`}
 async function vApprendre(){if(ASEG==="fiqh")await vFiqh();else vLire();$app.querySelectorAll("[data-aseg]").forEach(b=>b.onclick=()=>{ASEG=b.dataset.aseg;stopSpeak();vApprendre();window.scrollTo(0,0)})}
@@ -1341,18 +1375,23 @@ async function vFiqh(){
     if(x.q){const v=verse(x.q);return `<div class="fsrc"><div class="fref"><span class="pill gold">Coran</span> Sourate ${esc(v.nm)}, ${x.q}</div>${x.q===D.verset?`<p class="src" style="margin:0">Le verset est cité en haut de la page.</p>`:`<details class="fmore"><summary>Le verset en arabe et en français</summary><div class="q-ar">${esc(v.ar)}</div><div class="tr">${esc(v.fr)}</div><p class="src" style="margin:0">Traduction Hamidullah, révisée par le centre Rowwad (QuranEnc).</p></details>`}</div>`}
     const h=byId[x.h];if(!h)return"";
     return `<div class="fsrc"><div class="fref"><span class="pill ${gradeCls(h.g)}">${esc(clean(h.g))}</span> ${esc(clean(h.tk).split("\n")[0])}</div><div class="tr"><b>« ${esc(h.t)} »</b></div><details class="fmore"><summary>Le récit complet, en arabe et en français</summary><div class="ar">${nl(h.ar)}</div><div class="tr">${nl(h.fr)}</div></details><button class="linkbtn" data-oh="${h.id}">Explication du hadith n° ${h.id}</button></div>`};
-  const item=it=>{
+  const proof=it=>{const x=it.src&&it.src[0];if(!x)return"";if(x.q)return `<span class="fproof"><span class="pill gold">Coran</span> ${esc(verse(x.q).nm)}, ${x.q}</span>`;const hh=byId[x.h];return hh?`<span class="fproof"><span class="pill ${gradeCls(hh.g)}">${esc(clean(hh.g))}</span> « ${esc(hh.t.length>110?hh.t.slice(0,108)+"…":hh.t)} »</span>`:""};
+  const item=(it,pr)=>{
     const tag=it.a?`<span class="pill ok">Accord des écoles</span>`:(it.e?`<span class="pill gold">Divergence</span>`:"");
     const tab=it.e?`<div class="ftab">${SCH.map(([k,n])=>`<div><span>${n}</span><b>${esc(it.e[k]||"")}</b></div>`).join("")}</div>`:"";
-    return `<details class="fitem"><summary>${it.ic?`<span class="fic">${ILL[it.ic]}</span>`:""}<span class="ft">${esc(it.t)}</span>${tag}</summary><div class="fbody">${it.d?`<p>${esc(it.d)}</p>`:""}${tab}<h4>Sources</h4>${it.src.map(src).join("")}</div></details>`};
+    return `<details class="fitem"><summary>${it.ic?`<span class="fic">${ILL[it.ic]}</span>`:""}<span class="ft">${esc(it.t)}${pr?proof(it):""}</span>${tag}</summary><div class="fbody">${it.d?`<p>${esc(it.d)}</p>`:""}${tab}<h4>Sources</h4>${it.src.map(src).join("")}</div></details>`};
   const v=verse(D.verset);
-  let h=`<header class="band">${GEAR}<img class="bm" src="img/minaret.svg" alt=""><span class="eyebrow">Selon le Coran et la Sunna</span><h1>Ablutions et prière</h1><span class="meta">Piliers et sunna, chacun avec sa source.</span></header>${asegRow()}
+  let h=`<header class="band">${GEAR}<img class="bm" src="img/minaret.svg" alt=""><span class="eyebrow">Selon le Coran et la Sunna</span><h1>Ablutions et prière</h1><span class="meta">La Sunna en avant, chaque geste avec sa preuve.</span></header>${asegRow()}
     <div class="row" style="margin-top:8px"><div class="seg"><button data-fseg="ablutions" class="${FSEG==="ablutions"?"on":""}">Ablutions</button><button data-fseg="priere" class="${FSEG==="priere"?"on":""}">Prière</button></div></div>
     <div class="box fintro" style="margin-top:12px"><p style="margin:0 0 8px">${esc(D.intro)}</p><div class="q-ar">${esc(v.ar)}</div><div class="tr">${esc(v.fr)}</div><p class="src" style="margin:0">Sourate ${esc(v.nm)}, ${D.verset} · traduction Hamidullah.</p></div>
     <div class="fsteps">${(D.etapes||[]).map(([k,n],i)=>`<div><span class="fic">${ILL[k]}</span><small>${i+1}. ${esc(n)}</small></div>`).join("")}</div>
     <details class="box"><summary>Comment lire cette page</summary><p>${esc(F.legende)}</p>${F.termes.map(([a,b])=>`<p style="margin:4px 0"><b>${esc(a)}</b> : ${esc(b)}.</p>`).join("")}</details>`;
-  D.sections.forEach(sec=>{h+=`<h2 class="fh">${esc(sec.titre)}</h2><div class="flist">${sec.items.map(item).join("")}</div>`});
-  h+=`<p class="aw" style="margin-top:14px">Allah seul sait.</p><p class="src">Hadiths : HadeethEnc.com, traduction française et degrés d'authenticité. Positions des écoles selon leurs ouvrages de référence ; pour un cas précis, demande à l'imam.</p>`;
+  /* Ordre : la Sunna en avant avec sa preuve, puis les piliers et les divergences, repliés */
+  const SUN=D.sections.filter(x=>/^Sunna/.test(x.titre)),PIL=D.sections.filter(x=>/accord/.test(x.titre)),DIV=D.sections.filter(x=>/certaines/.test(x.titre)),REST=D.sections.filter(x=>!SUN.includes(x)&&!PIL.includes(x)&&!DIV.includes(x));
+  SUN.concat(REST).forEach(sec=>{h+=`<h2 class="fh">${esc(sec.titre)}</h2><p class="src" style="margin:-4px 0 8px">Ce que faisait le Prophète ﷺ, avec la preuve sous chaque geste.</p><div class="flist">${sec.items.map(x=>item(x,1)).join("")}</div>`});
+  PIL.forEach(sec=>{h+=`<details class="fgroup imp"><summary><span class="fgt">Les piliers</span><span class="pill warn">Indispensables</span><small>Sans eux, ${FSEG==="priere"?"la prière n'est pas valable":"les ablutions ne sont pas valables"} · accord des quatre écoles · ${sec.items.length} points</small></summary><div class="flist">${sec.items.map(x=>item(x)).join("")}</div></details>`});
+  DIV.forEach(sec=>{h+=`<details class="fgroup"><summary><span class="fgt">Là où les écoles divergent</span><small>Piliers pour certaines écoles seulement · ${sec.items.length} points</small></summary><div class="flist">${sec.items.map(x=>item(x)).join("")}</div></details>`});
+  h+=`<p class="aw" style="margin-top:14px">Allah seul sait. والله أعلم</p><p class="src">Hadiths : HadeethEnc.com, traduction française et degrés d'authenticité. Positions des écoles selon leurs ouvrages de référence ; pour un cas précis, demande à l'imam.</p>`;
   $app.innerHTML=h;
   $app.querySelectorAll("[data-fseg]").forEach(b=>b.onclick=()=>{FSEG=b.dataset.fseg;vApprendre();window.scrollTo(0,0)});
   $app.querySelectorAll("[data-oh]").forEach(b=>b.onclick=e=>{e.preventDefault();openHadith(+b.dataset.oh)});
@@ -1434,7 +1473,7 @@ async function renderSura(){
   let h=`<button class="back" id="bk">← Toutes les sourates</button><div class="pagehead"><h1>${s.n}. ${esc(s.tr)}</h1><p>${esc(s.fr)} · ${s.v} versets · révélée à ${esc(s.rev)}</p></div>
     <div class="row">${["hamidullah","maash","montada"].map(t=>`<button class="btn ${S.trad===t?"on":""}" data-t="${t}">${{hamidullah:"Hamidullah",maash:"Maash",montada:"Montada"}[t]}</button>`).join("")}</div>
     <div class="box recbox"><h3>Écouter la récitation</h3><label class="src" for="qari">Récitateur</label><select id="qari">${QARIS.map(([k,n])=>`<option value="${k}" ${(S.qari||"ar.alafasy")===k?"selected":""}>${n}</option>`).join("")}</select><div class="row" style="margin-top:10px;gap:8px"><button class="btn" data-mode="suivi">▶ Suivre le texte</button><button class="btn gold" data-mode="continu">🔒 Écoute continue</button></div><label class="chk"><input type="checkbox" id="chain" ${S.chain!==false?"checked":""}> Enchaîner les sourates suivantes</label><p class="src" style="margin:6px 0 0"><b>Suivre le texte</b> : le verset lu s'affiche en couleur, écran allumé. <b>Écoute continue</b> : toute la sourate d'un seul trait, même écran verrouillé. Demande une connexion internet.</p></div>`;
-  if(s.mer)h+=`<div class="box"><h3>Mérites et moment</h3><p style="margin:0">${esc(s.mer)}</p><p class="aw">Allah seul sait.</p>${s.mom?`<p class="src" style="margin:0">Moment recommandé : ${esc(s.mom)}</p>`:""}</div>`;
+  if(s.mer)h+=`<div class="box"><h3>Mérites et moment</h3><p style="margin:0">${esc(s.mer)}</p><p class="aw">Allah seul sait. والله أعلم</p>${s.mom?`<p class="src" style="margin:0">Moment recommandé : ${esc(s.mom)}</p>`:""}</div>`;
   if(to)h+=`<p class="src">Versets 1 à ${cnt}. <button class="btn" id="allv">Afficher toute la sourate</button></p>`;
   h+=`<div class="list">`;
   for(let i=0;i<cnt;i++)h+=`<div class="verse"><button class="num" data-pv="${i}" aria-label="Écouter à partir du verset ${i+1}">▶ ${s.n}:${i+1}</button><div class="q-ar">${esc(AR[off+i])}</div><div class="tr">${esc(FR[off+i])}</div></div>`;
@@ -1457,14 +1496,17 @@ async function renderSura(){
 
 
 /* ---------- Récitation (audio en ligne, verset par verset) ---------- */
-const QARIS=[["ar.alafasy","Mishary Al-Afasy"],["ar.husary","Mahmoud Al-Husary"],["ar.minshawi","Al-Minshawi"],["ar.abdulbasitmurattal","Abdul Basit"],["ar.mahermuaiqly","Maher Al-Muaiqly"],["ar.abdurrahmaansudais","As-Sudais"],["yasser","Yasser Al-Dossari"]];
+const QARIS=[["ar.alafasy","Mishary Al-Afasy"],["ar.husary","Mahmoud Al-Husary"],["ar.minshawi","Al-Minshawi"],["ar.abdulbasitmurattal","Abdul Basit"],["ar.mahermuaiqly","Maher Al-Muaiqly"],["ar.abdurrahmaansudais","As-Sudais"],["yasser","Yasser Al-Dossari"],["hashem","Salah Al-Hashem"]];
 const FULL={"ar.alafasy":["https://download.quranicaudio.com/quran/mishaari_raashid_al_3afaasee/","https://server8.mp3quran.net/afs/"],
  "ar.husary":["https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree/","https://server13.mp3quran.net/husr/"],
  "ar.minshawi":["https://download.quranicaudio.com/quran/muhammad_siddeeq_al-minshaawee/","https://server10.mp3quran.net/minsh/"],
  "ar.abdulbasitmurattal":["https://download.quranicaudio.com/quran/abdul_basit_murattal/","https://server7.mp3quran.net/basit/"],
  "ar.mahermuaiqly":["https://server12.mp3quran.net/maher/","https://download.quranicaudio.com/quran/maher_almu3aiqly/year1440/"],
  "ar.abdurrahmaansudais":["https://download.quranicaudio.com/quran/abdurrahmaan_as-sudays/","https://server11.mp3quran.net/sds/"],
- "yasser":["https://server11.mp3quran.net/yasser/","https://download.quranicaudio.com/quran/yasser_ad-dussary/"]};
+ "yasser":["https://server11.mp3quran.net/yasser/","https://download.quranicaudio.com/quran/yasser_ad-dussary/"],
+ "hashem":["https://server12.mp3quran.net/salah_hashim_m/","https://server16.mp3quran.net/salah_hashim_m/"]};
+/* Récitateurs disponibles seulement en sourate entière : la lecture se fait toujours en continu */
+const FULLONLY=new Set(["hashem"]);
 /* Récitateurs absents du service verset par verset habituel : fichiers EveryAyah (sourate et verset sur 3 chiffres) */
 const EVERYAYAH={"yasser":"https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/"};
 const FA=[new Audio(),new Audio()];FA.forEach(x=>x.preload="auto");
@@ -1504,6 +1546,7 @@ function recMark(){document.querySelectorAll(".verse.playing").forEach(v=>v.clas
   b.classList.toggle("full",!!REC.full);
   if(REC.i>=0&&!REC.basm&&!REC.full){const v=document.querySelectorAll(".verse")[REC.i];if(v){v.classList.add("playing");const r=v.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-140)v.scrollIntoView({behavior:"smooth",block:"center"})}}}
 function recPlay(i){
+  if(FULLONLY.has(S.qari)){fullPlay();if(!recPlay._t){recPlay._t=1;toast("Ce récitateur est disponible en sourate entière : lecture en continu.")}return}
   if(i>=REC.cnt||i<0){recStop();return}
   REC.full=false;
   REC.i=i;const g=REC.off+i+1;
@@ -1565,9 +1608,9 @@ async function showVersion(){
   const d=new Date(document.lastModified);
   el.textContent=(v||"Version web")+(isNaN(d)?"":" · mise à jour du "+d.toLocaleString("fr-FR",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}));
 }
-function vReglages(){setTimeout(showVersion,0);
+function vReglages(){
   const T=islamicDay(new Date()).B;
-  $app.innerHTML=`<div class="pagehead"><h1>Réglages</h1><p>Les horaires et la chronologie en dépendent.</p><p class="src" id="appver" style="margin:4px 0 0">Version…</p></div>
+  $app.innerHTML=`<div class="pagehead"><h1>Réglages</h1><p>Les horaires et la chronologie en dépendent.</p></div>
   <div class="box">
     <h3>Ma position</h3>
     <p style="margin:0"><b>${esc(placeName())}</b> <span class="src">(${LL()[0].toFixed(2)}, ${LL()[1].toFixed(2)})</span></p>
@@ -1579,7 +1622,7 @@ function vReglages(){setTimeout(showVersion,0);
     <label for="city">Ou une ville de la liste<select id="city"><option value="">—</option>${Object.keys(CITIES).map(c=>`<option ${!S.loc&&c===S.city?"selected":""}>${c}</option>`).join("")}</select></label>
     <label for="method">Méthode de calcul de Fajr et Isha<select id="method">${Object.entries(METHODS).map(([k,v])=>`<option value="${k}" ${k===S.method?"selected":""}>${v.n}</option>`).join("")}</select></label>
     <div class="grid2"><label for="asr">Asr<select id="asr"><option value="1" ${S.asr==1?"selected":""}>Majorité (ombre ×1)</option><option value="2" ${S.asr==2?"selected":""}>Hanafite (ombre ×2)</option></select></label>
-    <label for="bed">Heure du coucher<input type="time" id="bed" value="${esc(S.bed)}"></label></div>
+    <label for="bed">Rappel « avant de dormir » (agenda)<input type="time" id="bed" value="${esc(S.bed)}"></label></div>
     <p class="src" style="margin:0">Aujourd'hui : Fajr ${hm(T.fajr)} · Lever ${hm(T.sunrise)} · Dhuhr ${hm(T.dhuhr)} · Asr ${hm(T.asr)} · Maghrib ${hm(T.maghrib)}. Compare-les une fois avec ta mosquée et ajuste la méthode si besoin.</p>
   </div>
   <div class="box"><h3>Début des mois hégiriens</h3>
@@ -1589,18 +1632,12 @@ function vReglages(){setTimeout(showVersion,0);
     <label for="hadj">Correction pour suivre ta mosquée<select id="hadj">${[-1,0,1].map(v=>`<option value="${v}" ${(S.hAdj||0)===v?"selected":""}>${v===0?"Aucune":(v>0?"+1 jour":"−1 jour")}</option>`).join("")}</select></label>
     <p class="src" style="margin:0" id="hst">${esc(hijriStatus())}</p>
     <div class="row"><button class="btn" id="hsync">Vérifier maintenant</button></div>
-    <p class="src" style="margin:0">Aucun organisme français ne publie ses annonces sous une forme que l'appli peut lire. Si ta mosquée annonce un autre jour, utilise la correction. Allah seul sait.</p></div>
+    <p class="src" style="margin:0">Aucun organisme français ne publie ses annonces sous une forme que l'appli peut lire. Si ta mosquée annonce un autre jour, utilise la correction. Allah seul sait. والله أعلم</p></div>
   ${notifBox()}
   <div class="box"><h3>Rappels dans l'agenda</h3>
     <p style="margin:0">Les rappels passent par l'agenda du téléphone : ils sonnent même appli fermée. Chaque fichier couvre les 60 prochains jours pour ${esc(placeName())} ; recrée-les tous les deux mois ou après un changement de ville.</p>
     <div class="cards">${Object.entries(ICS_KINDS).map(([k,v])=>`<button class="card" data-ics="${k}"><span class="t">Ajouter : ${esc(v.n)}</span><span class="r">${esc(v.d)}</span></button>`).join("")}</div>
-    <p class="src" id="icsmsg" style="margin:0"></p></div>
-  <div class="box"><h3>Comptage anonyme</h3><p style="margin:0">L'appli compte les ouvertures et les onglets consultés, de façon anonyme, avec GoatCounter : aucun nom, aucune position, aucun cookie, aucune adresse IP conservée. Ça permet seulement de savoir combien de personnes l'utilisent.</p></div><div class="box"><h3>Sources et versions</h3>
-    <p style="margin:0">Hadiths traduits : encyclopédie HadeethEnc.com, français v1.17.0 (10 mai 2026), arabe v1.8.0.</p>
-    <p style="margin:0">Textes arabes des recueils (Al-Bukhârî, Muslim, An-Nasâ'î) : éditions arabes publiées par le projet Hadith API.</p>
-    <p style="margin:0">Coran : traductions françaises de QuranEnc.com (Hamidullah révisée par le centre Rowwad, Rashid Maash, Montada Islamic Foundation). Texte arabe Uthmani Hafs du Complexe du Roi Fahd.</p>
-    <p class="src" style="margin:0">Les textes sont affichés sans modification, conformément aux conditions des éditeurs. Pour signaler une erreur de traduction, s'adresser directement à HadeethEnc.com ou QuranEnc.com.</p>
-  </div>`;
+    <p class="src" id="icsmsg" style="margin:0"></p></div>`;
   const up=()=>{if(city.value){S.city=city.value;S.loc=null;S.autoLoc=false}S.method=method.value;S.asr=+asr.value;S.bed=bed.value||"22:30";save();vReglages()};
   const gm=t=>{const m=document.getElementById("geomsg");if(m)m.textContent=t};
   document.getElementById("autoloc").onchange=e=>{S.autoLoc=e.target.checked;save();if(S.autoLoc){LASTAUTO=0;autoLocate()}};
