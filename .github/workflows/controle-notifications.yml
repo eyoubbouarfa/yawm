@@ -1,0 +1,33 @@
+# Contrôle des notifications Nahar
+# Auteur : Eyoub Bouarfa
+# Quatre fois par jour, vérifie que le serveur d'envoi tourne et que ses envois passent.
+# En cas de problème, le contrôle échoue et GitHub envoie un mail.
+name: Contrôle des notifications
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Etat du serveur
+        run: |
+          URL="https://yawm-notifs.reflexions-sami.workers.dev"
+          code=$(curl -s -o key.json -w "%{http_code}" "$URL/key")
+          [ "$code" = "200" ] || { echo "::error::Serveur injoignable (code $code)"; exit 1; }
+          code=$(curl -s -o h.json -w "%{http_code}" "$URL/health")
+          if [ "$code" = "404" ]; then echo "::error::Le serveur n'a pas le contrôle : recoller notifs/worker.js dans Cloudflare"; exit 1; fi
+          [ "$code" = "200" ] || { echo "::error::Contrôle en erreur (code $code)"; cat h.json; exit 1; }
+          cat h.json; echo
+          python3 - <<'PY'
+          import json, sys
+          h = json.load(open("h.json"))
+          pb = []
+          if not h.get("ok"): pb.append(f"l'envoi automatique ne tourne plus (dernier passage il y a {h.get('cronMinutesAgo')} min) : vérifier le Cron Trigger")
+          s, f = h.get("sent48h", 0), h.get("failed48h", 0)
+          if s + f >= 10 and f > 0.3 * (s + f): pb.append(f"trop d'envois en échec sur 48 h ({f} sur {s + f})")
+          if h.get("subs", 0) and h.get("broken", 0) > 0.3 * h["subs"]: pb.append(f"{h['broken']} abonnements sur {h['subs']} ne reçoivent plus rien")
+          for p in pb: print("::error::" + p)
+          sys.exit(1 if pb else 0)
+          PY

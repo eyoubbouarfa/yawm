@@ -1286,9 +1286,13 @@ async function translateFr(q){
   if(view==="apprendre")vApprendre();
 }
 /* ---------- Apprendre à lire ---------- */
-const LETTERS=[["ا","alif","ألف",0],["ب","bâ'","باء",1],["ت","tâ'","تاء",1],["ث","thâ'","ثاء",1],["ج","jîm","جيم",1],["ح","hâ'","حاء",1],["خ","khâ'","خاء",1],["د","dâl","دال",0],["ذ","dhâl","ذال",0],["ر","râ'","راء",0],["ز","zây","زاي",0],["س","sîn","سين",1],["ش","shîn","شين",1],["ص","sâd","صاد",1],["ض","dâd","ضاد",1],["ط","tâ'","طاء",1],["ظ","zâ'","ظاء",1],["ع","'ayn","عين",1],["غ","ghayn","غين",1],["ف","fâ'","فاء",1],["ق","qâf","قاف",1],["ك","kâf","كاف",1],["ل","lâm","لام",1],["م","mîm","ميم",1],["ن","nûn","نون",1],["ه","hâ'","هاء",1],["و","wâw","واو",0],["ي","yâ'","ياء",1]];
+const LETTERS=[["ا","alif","أَلِف",0],["ب","bâ'","بَاء",1],["ت","tâ'","تَاء",1],["ث","thâ'","ثَاء",1],["ج","jîm","جِيم",1],["ح","hâ'","حَاء",1],["خ","khâ'","خَاء",1],["د","dâl","دَال",0],["ذ","dhâl","ذَال",0],["ر","râ'","رَاء",0],["ز","zây","زَاي",0],["س","sîn","سِين",1],["ش","shîn","شِين",1],["ص","sâd","صَاد",1],["ض","dâd","ضَاد",1],["ط","tâ'","طَاء",1],["ظ","zâ'","ظَاء",1],["ع","'ayn","عَيْن",1],["غ","ghayn","غَيْن",1],["ف","fâ'","فَاء",1],["ق","qâf","قَاف",1],["ك","kâf","كَاف",1],["ل","lâm","لَام",1],["م","mîm","مِيم",1],["ن","nûn","نُون",1],["ه","hâ'","هَاء",1],["و","wâw","وَاو",0],["ي","yâ'","يَاء",1]];
 const WORDS=[["بَاب","porte"],["بَيْت","maison"],["قَلَم","stylo"],["كِتَاب","livre"],["شَمْس","soleil"],["قَمَر","lune"],["مَاء","eau"],["نُور","lumière"],["سَلَام","paix"],["صَلَاة","prière"],["صَوْم","jeûne"],["مَسْجِد","mosquée"]];
 let LSEL=1,WSEL=0;
+/* Ce que la voix prononce : lecture à la pause (soukoun final, ة dite « h »), lettres seules dites par leur nom */
+const sayWord=w=>/[ً-ْ]$/.test(w)?w:w+"ْ";
+const BARE={"ا":"أَلِف","ة":"تَاء مَرْبُوطَة","ء":"هَمْزَة","ى":"أَلِف مَقْصُورَة"};
+const sayCl=c=>/[ً-ْ]/.test(c)?c:(BARE[c]||(LETTERS.find(x=>x[0]===c)||[])[2]||c);
 const ZWJ="‍";
 function clusters(w){const out=[];for(const ch of w){if(/[ً-ْٰ]/.test(ch)&&out.length)out[out.length-1]+=ch;else out.push(ch)}return out}
 
@@ -1327,9 +1331,11 @@ async function vFiqh(){
 function vLire(){
   const [L,tr,name,join]=LETTERS[LSEL];
   const b=L==="ا"?"أ":L,hasVoice=!!arVoice();
-  const syl=[[b+"َ","fatha · a"],[(L==="ا"?"إ":L)+"ِ","kasra · i"],[b+"ُ","damma · ou"]];
+  const bi=L==="ا"?"إ":L;
+  const syl=[[b+"َ","fatha · a"],[bi+"ِ","kasra · i"],[b+"ُ","damma · ou"]];
   if(L!=="ا")syl.push(["أَ"+L+"ْ","soukoun"]);
-  syl.push([b+"ً","tanwîn · an"],[(L==="ا"?"إ":L)+"ٍ","tanwîn · in"],[b+"ٌ","tanwîn · oun"],[b+"َا","madd · â"],[(L==="ا"?"إ":L)+"ِي","madd · î"],[b+"ُو","madd · oû"]);
+  /* tanwîn : affiché tel quel, prononcé « an, in, oun » (la voix lit mal le signe seul) */
+  syl.push([b+"ً","tanwîn · an",b+"َنْ"],[bi+"ٍ","tanwîn · in",bi+"ِنْ"],[b+"ٌ","tanwîn · oun",b+"ُنْ"],[b+"َا","madd · â"],[bi+"ِي","madd · î"],[b+"ُو","madd · oû"]);
   const forms=join?[[L,"isolée"],[L+ZWJ,"début"],[ZWJ+L+ZWJ,"milieu"],[ZWJ+L,"fin"]]:[[L,"isolée"],[ZWJ+L,"fin (attachée)"]];
   const [w,wt]=WORDS[WSEL],cl=clusters(w);
   $app.innerHTML=`<header class="band">${GEAR}<img class="bm" src="img/minaret.svg" alt=""><span class="eyebrow">Alphabet arabe</span><h1>Apprendre à lire</h1><span class="meta">Chaque lettre s'allume pendant qu'elle est prononcée.</span></header>${asegRow()}
@@ -1348,11 +1354,11 @@ function vLire(){
     <div class="box"><h3>La lettre ${esc(tr)} · <span style="font-family:var(--arabic)">${name}</span></h3>
       <div class="forms">${forms.map(f=>`<span>${f[0]}<small>${f[1]}</small></span>`).join("")}</div>
       <div class="row" style="justify-content:space-between"><b>Avec les voyelles</b><button class="btn primary" id="playSyl">Lire les syllabes</button></div>
-      <div class="syls">${syl.map(x=>`<button class="syl" data-say="${x[0]}" title="${x[1]}">${x[0]}</button>`).join("")}</div>
+      <div class="syls">${syl.map(x=>`<button class="syl" data-say="${x[2]||x[0]}" title="${x[1]}">${x[0]}</button>`).join("")}</div>
       <p class="src" style="margin:0">De droite à gauche : fatha (a), kasra (i), damma (ou), soukoun (pas de voyelle), tanwîn (an, in, oun), puis les voyelles longues (â, î, oû).</p></div>
     <div class="box"><h3>Premiers mots</h3>
       <div class="row">${WORDS.map((x,i)=>`<button class="btn ${i===WSEL?"on":""}" data-wi="${i}" style="font-family:var(--arabic);font-size:18px">${x[0]}</button>`).join("")}</div>
-      <div class="word" id="word">${cl.map(c=>`<span class="wl" data-say="${c}">${c}</span>`).join("")}</div>
+      <div class="word" id="word">${cl.map(c=>`<span class="wl" data-say="${sayCl(c)}">${c}</span>`).join("")}</div>
       <p style="text-align:center;margin:0">${esc(wt)}</p>
       <div class="row" style="justify-content:center"><button class="btn primary" id="spell">Épeler puis lire</button><button class="btn gold" id="readW">Lire le mot</button></div></div>
     <p class="src">Voix de synthèse du téléphone : utile pour reconnaître les lettres, mais elle ne remplace pas un enseignant pour la prononciation exacte. Elle n'est jamais utilisée pour réciter le Coran.</p>`;
@@ -1370,8 +1376,8 @@ function vLire(){
   $app.querySelectorAll(".syl").forEach(e=>e.onclick=()=>sayOne(e));
   $app.querySelectorAll("[data-wi]").forEach(e=>e.onclick=()=>{WSEL=+e.dataset.wi;vApprendre();document.getElementById("word").scrollIntoView({block:"center"})});
   const wEls=[...$app.querySelectorAll(".wl")];
-  document.getElementById("spell").onclick=async()=>{await playSeq(wEls);const my=TOKEN;wEls.forEach(e=>e.classList.add("on"));await speak(w);if(my===TOKEN)wEls.forEach(e=>e.classList.remove("on"))};
-  document.getElementById("readW").onclick=async()=>{stopSpeak();const my=++TOKEN;wEls.forEach(e=>e.classList.add("on"));await speak(w);if(my===TOKEN)wEls.forEach(e=>e.classList.remove("on"))};
+  document.getElementById("spell").onclick=async()=>{await playSeq(wEls);const my=TOKEN;wEls.forEach(e=>e.classList.add("on"));await speak(sayWord(w));if(my===TOKEN)wEls.forEach(e=>e.classList.remove("on"))};
+  document.getElementById("readW").onclick=async()=>{stopSpeak();const my=++TOKEN;wEls.forEach(e=>e.classList.add("on"));await speak(sayWord(w));if(my===TOKEN)wEls.forEach(e=>e.classList.remove("on"))};
 }
 
 /* ---------- Coran ---------- */
