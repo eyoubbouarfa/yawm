@@ -7,6 +7,7 @@
 // rappels arrivés à échéance (Web Push chiffré, RFC 8291 et 8292).
 //
 // Liaisons : base D1 nommée DB. Déclencheur : cron « * * * * * ».
+// Contrôle : GET /health (état général), POST /status (état d'un abonnement).
 // Les clés d'envoi sont créées automatiquement au premier appel.
 
 const SUBJECT = "https://eyoubbouarfa.github.io/yawm/";
@@ -27,8 +28,13 @@ function init(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS subs(id TEXT PRIMARY KEY, sub TEXT NOT NULL, updated INTEGER)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT, sid TEXT NOT NULL, t INTEGER NOT NULL, title TEXT, body TEXT, tag TEXT)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS ev_t ON events(t)"),
-    env.DB.prepare("CREATE INDEX IF NOT EXISTS ev_sid ON events(sid)")
-  ]).catch(e => { READY = null; throw e; });
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS ev_sid ON events(sid)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS stats(day TEXT PRIMARY KEY, sent INTEGER DEFAULT 0, failed INTEGER DEFAULT 0)")
+  ]).then(async () => {
+    // suivi de chaque abonnement : dernier envoi réussi, échecs consécutifs, dernier code
+    for (const c of ["ok INTEGER", "fail INTEGER DEFAULT 0", "code INTEGER"])
+      await env.DB.prepare("ALTER TABLE subs ADD COLUMN " + c).run().catch(() => {});
+  }).catch(e => { READY = null; throw e; });
   return READY;
 }
 
@@ -105,16 +111,22 @@ async function run(env) {
   const { results } = await env.DB.prepare(
     "SELECT e.id, e.sid, e.t, e.title, e.body, e.tag, s.sub FROM events e JOIN subs s ON s.id = e.sid WHERE e.t <= ? ORDER BY e.t LIMIT 300"
   ).bind(now + 20000).all();
-  const done = [], gone = new Set();
+  const done = [], gone = new Set(), okS = new Set(), bad = new Map();
   await Promise.all(results.map(async r => {
     done.push(r.id);
     if (r.t < now - LATE_MS || gone.has(r.sid)) return;
-    try {
-      const res = await send(env, JSON.parse(r.sub), { title: r.title, body: r.body, tag: r.tag });
-      if (res.status === 404 || res.status === 410) gone.add(r.sid);
-    } catch (e) {}
+    let code = 0;
+    try { code = (await send(env, JSON.parse(r.sub), { title: r.title, body: r.body, tag: r.tag })).status; } catch (e) {}
+    if (code >= 200 && code < 300) okS.add(r.sid);
+    else if (code === 404 || code === 410) gone.add(r.sid);
+    else bad.set(r.sid, code);
   }));
+  const day = new Date(now).toISOString().slice(0, 10), nOk = okS.size, nBad = bad.size + gone.size;
   const stmts = done.map(id => env.DB.prepare("DELETE FROM events WHERE id=?").bind(id));
+  for (const sid of okS) stmts.push(env.DB.prepare("UPDATE subs SET ok=?, fail=0, code=201 WHERE id=?").bind(now, sid));
+  for (const [sid, code] of bad) stmts.push(env.DB.prepare("UPDATE subs SET fail=COALESCE(fail,0)+1, code=? WHERE id=?").bind(code, sid));
+  if (nOk || nBad) stmts.push(env.DB.prepare("INSERT INTO stats(day, sent, failed) VALUES(?,?,?) ON CONFLICT(day) DO UPDATE SET sent=sent+excluded.sent, failed=failed+excluded.failed").bind(day, nOk, nBad));
+  stmts.push(env.DB.prepare("INSERT OR REPLACE INTO conf(k,v) VALUES('lastRun',?)").bind(String(now)));
   for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
   for (const sid of gone) await forget(env, sid);
   // abonnements abandonnés : ni rappel ni mise à jour depuis 60 jours
@@ -130,6 +142,14 @@ export default {
       await init(env);
       if (req.method === "GET" && url.pathname === "/key") return json({ key: (await keys(env)).pub });
       if (req.method === "GET" && url.pathname === "/") return json({ ok: true, service: "Nahar notifications" });
+      if (req.method === "GET" && url.pathname === "/health") {
+        const now = Date.now(), day = new Date(now).toISOString().slice(0, 10), yday = new Date(now - 864e5).toISOString().slice(0, 10);
+        const lr = await env.DB.prepare("SELECT v FROM conf WHERE k='lastRun'").first();
+        const s = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM subs) subs, (SELECT COUNT(*) FROM subs WHERE fail>=3) broken, (SELECT COUNT(*) FROM events) events, (SELECT COUNT(*) FROM subs WHERE id NOT IN (SELECT DISTINCT sid FROM events)) empty").first();
+        const st = await env.DB.prepare("SELECT COALESCE(SUM(sent),0) sent, COALESCE(SUM(failed),0) failed FROM stats WHERE day IN (?,?)").bind(day, yday).first();
+        const lastRun = lr ? +lr.v : 0, cronOk = now - lastRun < 10 * 60000;
+        return json({ ok: cronOk, version: 2, cronMinutesAgo: lastRun ? Math.round((now - lastRun) / 60000) : null, ...s, sent48h: st.sent, failed48h: st.failed });
+      }
       if (req.method !== "POST") return json({ error: "méthode" }, 405);
       const d = await req.json();
       if (url.pathname === "/schedule") {
@@ -161,6 +181,14 @@ export default {
           env.DB.prepare("DELETE FROM subs WHERE id=?").bind(oid)
         ]);
         return json({ ok: true });
+      }
+      if (url.pathname === "/status") {
+        if (typeof d.endpoint !== "string") return json({ error: "données" }, 400);
+        const sid = await sha(d.endpoint);
+        const s = await env.DB.prepare("SELECT ok, fail, code FROM subs WHERE id=?").bind(sid).first();
+        if (!s) return json({ known: false });
+        const e = await env.DB.prepare("SELECT COUNT(*) n, MIN(t) next, MAX(t) last FROM events WHERE sid=?").bind(sid).first();
+        return json({ known: true, ok: s.ok || null, fail: s.fail || 0, code: s.code || null, events: e.n, next: e.next, last: e.last });
       }
       if (url.pathname === "/unsubscribe") {
         if (typeof d.endpoint !== "string") return json({ error: "données" }, 400);
