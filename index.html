@@ -1004,9 +1004,28 @@ function notifBox(){
     <p style="margin:0" id="ntst">${msg}</p>
     ${st==="ok"?`${Object.entries(NOTIF_KINDS).map(([k,[n,d]])=>`<label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" data-nk="${k}" ${o[k]?"checked":""} style="margin-top:4px"><span>${n}<span class="src" style="display:block;font-weight:400">${d}</span>${k==="avant"?`<select id="navm" aria-label="Minutes avant la prière" style="margin-top:6px;font-weight:400">${[5,10,15].map(x=>`<option value="${x}" ${(+o.avm||10)===x?"selected":""}>${x} minutes avant</option>`).join("")}</select>`:""}</span></label>`).join("")}
     <div class="row">${on?`<button class="btn" id="noff">Désactiver</button><button class="btn gold" id="ntest">Tester</button>`:`<button class="btn primary" id="non">Activer les notifications</button>`}</div>`:""}
+    <div id="nhealth" class="src" style="margin:0;display:grid;gap:2px"><span>État du serveur : vérification…</span></div>
     <p class="src" style="margin:0">L'appli prépare les rappels des 30 prochains jours et les remet au serveur d'envoi : des heures et des textes, sans ta position. Ils se renouvellent chaque jour à l'ouverture, ou dès qu'un réglage change.</p></div>`;
 }
+/* État du serveur d'envoi et de tes rappels, visible dans Réglages */
+async function notifHealth(){
+  const el=document.getElementById("nhealth");if(!el)return;
+  const fd=t=>new Date(t).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  const L=[];
+  try{const h=await (await fetch(PUSH_URL+"/health",{cache:"no-store"})).json();
+    L.push(h.ok?`🟢 Serveur en marche · dernier passage il y a ${h.cronMinutesAgo} min`:`🔴 Serveur à l'arrêt${h.cronMinutesAgo!=null?` depuis ${h.cronMinutesAgo} min`:""}`);
+    L.push(`Envois sur 48 h : ${h.sent48h} réussis, ${h.failed48h} en échec · ${h.subs} téléphones abonnés`);
+    if(h.lastError)L.push(`Dernière erreur : ${esc(String(h.lastError).slice(0,160))}`);
+  }catch(e){L.push("🔴 Serveur injoignable")}
+  try{if(S.notifOn&&"serviceWorker" in navigator){const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if(!sub)L.push("🔴 Ce téléphone n'est plus abonné : touche Désactiver puis Activer.");
+    else{const st=await pushPost("/status",{endpoint:sub.endpoint});
+      if(!st.known)L.push("🔴 Ce téléphone est inconnu du serveur : rouvre l'appli ou touche Tester.");
+      else L.push(`${st.fail>=3?"🔴":"🟢"} Ce téléphone : ${st.events} rappels en attente${st.next?`, prochain ${fd(st.next)}`:""}${st.ok?` · dernier reçu ${fd(st.ok)}`:" · aucun envoi encore enregistré"}`);}}}catch(e){}
+  el.innerHTML=L.map(x=>`<span>${x}</span>`).join("");
+}
 function bindNotif(){
+  notifHealth();
   const m=t=>{const e=document.getElementById("ntst");if(e)e.textContent=t};
   $app.querySelectorAll("[data-nk]").forEach(c=>c.onchange=()=>{const o=notifOpts();o[c.dataset.nk]=c.checked;S.notif=o;save();pushSync(true)});
   const avm=document.getElementById("navm");if(avm)avm.onchange=()=>{const o=notifOpts();o.avm=+avm.value;S.notif=o;save();pushSync(true)};
