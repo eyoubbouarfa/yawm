@@ -662,7 +662,7 @@ function bindCards(root){root.querySelectorAll("[data-j]").forEach(b=>b.onclick=
 function vChemin(){
   const now=new Date(),D=islamicDay(now),st=D.steps,cur=st[D.cur],next=st[D.cur+1];
   document.documentElement.style.setProperty("--phase",PHASE[cur.k]);
-  const dateStr=D.end.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"}).replace(/^./,c=>c.toUpperCase()).replace(/\.$/,"");
+  const dateStr=now.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"}).replace(/^./,c=>c.toUpperCase()).replace(/\.$/,"");
   const T=D.B,tl=[["Fajr",T.fajr,"fajr"],["Lever",T.sunrise,"lever"],["Dhuhr",T.dhuhr,"dhuhr"],["Asr",T.asr,"asr"],["Maghrib",T.maghrib,"maghrib"],["Isha",D.A.isha,"isha"]];
   const PR=[["Maghrib",D.A.maghrib,"maghrib"],["Isha",D.A.isha,"isha"],["Fajr",T.fajr,"fajr"],["Dhuhr",T.dhuhr,"dhuhr"],["Asr",T.asr,"asr"],["Maghrib",T.maghrib,"fin"]];
   const NP=PR.find(x=>x[1]>now);
