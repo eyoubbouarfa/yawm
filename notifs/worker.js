@@ -10,7 +10,7 @@
 // Contrôle : GET /health (état général), POST /status (état d'un abonnement).
 // Les clés d'envoi sont créées automatiquement au premier appel.
 
-const SUBJECT = "https://eyoubbouarfa.github.io/yawm/";
+const SUBJECT = "https://eyoubbouarfa.github.io/nahar/";
 const MAX_EVENTS = 400;
 const LATE_MS = 15 * 60000; // un rappel en retard de plus de 15 min n'est plus envoyé
 
