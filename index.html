@@ -1217,10 +1217,6 @@ function buildICS(kind,nDays){
 async function downloadICS(kind){
   const txt=buildICS(kind,60),name="au-quotidien-"+kind+".ics",msg=t=>{const m=document.getElementById("icsmsg");if(m)m.textContent=t};
   try{
-    if(window.claude&&typeof window.claude.use==="function"){
-      const dl=await window.claude.use("downloads");
-      if(dl){await dl.save({filename:name,data:txt});msg("Fichier « "+name+" » enregistré. Ouvre-le pour l'ajouter à ton agenda.");return}
-    }
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/calendar"}));a.download=name;document.body.appendChild(a);a.click();a.remove();
     msg("Fichier « "+name+" » créé. Ouvre-le pour l'ajouter à ton agenda.");
   }catch(e){msg("L'enregistrement n'a pas abouti. Réessaie, ou ouvre l'appli depuis son adresse installée.")}
@@ -1682,7 +1678,7 @@ const ACCUEIL=[{"id":5348,"fr":"Ne méprise rien du bien, ne serait-ce que de re
   const ready=()=>{start();document.addEventListener("visibilitychange",start)};
   Promise.race([document.fonts?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,1500))]).then(ready);
 })();
-try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 load("journee").then(d=>{J=d;route();syncHijri();syncOfficial();setInterval(()=>syncOfficial(),6*3600e3);autoLocate();setInterval(()=>syncHijri(),6*3600e3)}).catch(()=>{$app.innerHTML='<p class="loading">Les données n\'ont pas pu être chargées. Recharge la page.</p>'});
 </script>
 </body>
