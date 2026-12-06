@@ -1631,13 +1631,18 @@ async function vHadiths(){
     <div id="hthemes"></div><p class="src" id="hcount" style="margin-top:10px"></p><div class="cards" id="hl"></div><div id="hmore"></div>`;
   const qi=document.getElementById("qh");qi.value=hState.q;
   const draw=()=>{
-    const th=hState.theme,raw=hState.q.trim(),words=fold(raw).split(/\s+/).filter(Boolean),set=th?desc(th):null;
-    const L=HD.filter(x=>(!set||x.c.some(c=>set.has(c)))&&(!words.length||String(x.id)===raw||words.every(w=>x._k.includes(w))));
+    const th=hState.theme,raw=hState.q.trim(),rawW=raw.split(/\s+/).filter(Boolean),set=th?desc(th):null;
+    /* Tous les mots d'abord ; sans résultat, on retire le dernier mot, puis celui d'avant, etc. */
+    const pool=HD.filter(x=>!set||x.c.some(c=>set.has(c)));
+    let words=rawW.map(fold),used=rawW.length,L;
+    if(/^\d+$/.test(raw))L=pool.filter(x=>String(x.id)===raw);
+    if(!L||!L.length){for(;;){const w=words.slice(0,used);L=pool.filter(x=>w.every(v=>x._k.includes(v)));if(L.length||used<=1)break;used--}}
+    const dropped=rawW.slice(used);
     const path=[];let p=th;while(p){path.unshift(byId[p]);p=byId[p].p}
     const sub=(kids[th||null]||[]).filter(k=>k.n);
     document.getElementById("hthemes").innerHTML=`<div class="row" style="margin-top:10px"><button class="btn ${!th?"on":""}" data-th="">Tous les thèmes</button>${path.map(t=>`<button class="btn on" data-th="${t.id}">${esc(t.n)}</button>`).join("")}</div>
       ${sub.length?`<div class="row" style="margin-top:8px">${sub.map(t=>`<button class="btn" data-th="${t.id}">${esc(t.n)}</button>`).join("")}</div>`:""}`;
-    document.getElementById("hcount").textContent=L.length?`${L.length} hadith${L.length>1?"s":""}`:(words.length?"Aucun hadith ne contient ces mots. Essaie un autre mot ou un seul mot.":"0 hadith");
+    document.getElementById("hcount").innerHTML=L.length?`${L.length} hadith${L.length>1?"s":""}${dropped.length?` avec « ${esc(rawW.slice(0,used).join(" "))} » · aucun ne contient aussi « ${esc(dropped.join(" "))} »`:""}`:(rawW.length?"Aucun hadith ne contient ce mot. Essaie un autre mot.":"0 hadith");
     const hl=document.getElementById("hl"),hm=document.getElementById("hmore");hl.innerHTML="";hm.innerHTML="";let shown=0;
     const more=()=>{const part=L.slice(shown,shown+40);shown+=part.length;
       hl.insertAdjacentHTML("beforeend",part.map(x=>`<button class="card" data-h="${x.id}"><span class="t">${esc(x.t)}</span><span class="r"><span class="pill ${gradeCls(x.g)}">${esc(clean(x.g))}</span> ${esc(clean(x.tk).split("\n")[0])}</span></button>`).join(""));
