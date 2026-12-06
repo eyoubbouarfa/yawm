@@ -1617,33 +1617,41 @@ function recBar(){return `<div class="recbar" id="recbar"><button class="rb" dat
 
 /* ---------- Hadiths ---------- */
 let hState={theme:null,q:""};
+/* Recherche : sans accents ni majuscules, apostrophes unifiées, tous les mots doivent être présents */
+const fold=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u064b-\u0652\u0670]/g,"").replace(/[’‘`ʼ]/g,"'").replace(/œ/g,"oe").replace(/æ/g,"ae");
 async function vHadiths(){
   $app.innerHTML='<p class="loading">Chargement des 1 790 hadiths…</p>';
   const [HD,TH]=await Promise.all([load("hadiths"),load("themes")]);
   const kids={},byId={};TH.forEach(t=>{byId[t.id]=t;(kids[t.p]=kids[t.p]||[]).push(t)});
   const desc=id=>{const s=new Set([id]),st=[id];while(st.length){const x=st.pop();(kids[x]||[]).forEach(k=>{s.add(k.id);st.push(k.id)})}return s};
+  HD.forEach(x=>{if(!x._k)x._k=fold(x.t+" "+x.fr+" "+x.ar+" "+x.tk)});
+  /* La barre de recherche est posée une seule fois : seule la liste se redessine, le clavier reste ouvert */
+  $app.innerHTML=`<div class="pagehead">${GEAR}<h1>Hadiths</h1><p>1 790 hadiths traduits et gradés · HadeethEnc.com</p></div>
+    <input class="search" id="qh" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Chercher un mot, un sujet ou un numéro" aria-label="Chercher un hadith">
+    <div id="hthemes"></div><p class="src" id="hcount" style="margin-top:10px"></p><div class="cards" id="hl"></div><div id="hmore"></div>`;
+  const qi=document.getElementById("qh");qi.value=hState.q;
   const draw=()=>{
-    const th=hState.theme,q=hState.q.toLowerCase().trim(),set=th?desc(th):null;
-    const L=HD.filter(x=>(!set||x.c.some(c=>set.has(c)))&&(!q||x.t.toLowerCase().includes(q)||x.fr.toLowerCase().includes(q)||String(x.id)===q));
+    const th=hState.theme,raw=hState.q.trim(),words=fold(raw).split(/\s+/).filter(Boolean),set=th?desc(th):null;
+    const L=HD.filter(x=>(!set||x.c.some(c=>set.has(c)))&&(!words.length||String(x.id)===raw||words.every(w=>x._k.includes(w))));
     const path=[];let p=th;while(p){path.unshift(byId[p]);p=byId[p].p}
     const sub=(kids[th||null]||[]).filter(k=>k.n);
-    $app.innerHTML=`<div class="pagehead">${GEAR}<h1>Hadiths</h1><p>1 790 hadiths traduits et gradés · HadeethEnc.com</p></div>
-      <input class="search" id="qh" type="search" placeholder="Chercher un mot, un sujet ou un numéro" aria-label="Chercher un hadith" value="${esc(hState.q)}">
-      <div class="row" style="margin-top:10px"><button class="btn ${!th?"on":""}" data-th="">Tous les thèmes</button>${path.map(t=>`<button class="btn on" data-th="${t.id}">${esc(t.n)}</button>`).join("")}</div>
-      ${sub.length?`<div class="row" style="margin-top:8px">${sub.map(t=>`<button class="btn" data-th="${t.id}">${esc(t.n)}</button>`).join("")}</div>`:""}
-      <p class="src" style="margin-top:10px">${L.length} hadith${L.length>1?"s":""}</p><div class="cards" id="hl"></div>`;
-    let shown=0;const hl=document.getElementById("hl");
+    document.getElementById("hthemes").innerHTML=`<div class="row" style="margin-top:10px"><button class="btn ${!th?"on":""}" data-th="">Tous les thèmes</button>${path.map(t=>`<button class="btn on" data-th="${t.id}">${esc(t.n)}</button>`).join("")}</div>
+      ${sub.length?`<div class="row" style="margin-top:8px">${sub.map(t=>`<button class="btn" data-th="${t.id}">${esc(t.n)}</button>`).join("")}</div>`:""}`;
+    document.getElementById("hcount").textContent=L.length?`${L.length} hadith${L.length>1?"s":""}`:(words.length?"Aucun hadith ne contient ces mots. Essaie un autre mot ou un seul mot.":"0 hadith");
+    const hl=document.getElementById("hl"),hm=document.getElementById("hmore");hl.innerHTML="";hm.innerHTML="";let shown=0;
     const more=()=>{const part=L.slice(shown,shown+40);shown+=part.length;
       hl.insertAdjacentHTML("beforeend",part.map(x=>`<button class="card" data-h="${x.id}"><span class="t">${esc(x.t)}</span><span class="r"><span class="pill ${gradeCls(x.g)}">${esc(clean(x.g))}</span> ${esc(clean(x.tk).split("\n")[0])}</span></button>`).join(""));
       hl.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>openHadith(+b.dataset.h));
-      const old=document.getElementById("more");if(old)old.remove();
-      if(shown<L.length){hl.insertAdjacentHTML("afterend",`<button class="btn primary" id="more" style="margin-top:12px;width:100%">Afficher plus</button>`);document.getElementById("more").onclick=more}
-    };
+      hm.innerHTML=shown<L.length?`<button class="btn primary" style="margin-top:12px;width:100%">Afficher plus</button>`:"";
+      if(hm.firstChild)hm.firstChild.onclick=more};
     more();
-    $app.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{hState.theme=b.dataset.th?+b.dataset.th:null;draw()});
-    let tmo;document.getElementById("qh").oninput=e=>{clearTimeout(tmo);tmo=setTimeout(()=>{hState.q=e.target.value;draw();const n=document.getElementById("qh");n.focus();n.setSelectionRange(n.value.length,n.value.length)},350)};
+    document.querySelectorAll("#hthemes [data-th]").forEach(b=>b.onclick=()=>{hState.theme=b.dataset.th?+b.dataset.th:null;draw()});
   };
-  draw();
+  let tmo,last=null;
+  const go=now=>{clearTimeout(tmo);const run=()=>{if(qi.value===last)return;last=qi.value;hState.q=qi.value;draw()};if(now)run();else tmo=setTimeout(run,250)};
+  ["input","keyup","change","search","compositionend"].forEach(ev=>qi.addEventListener(ev,()=>go(ev==="search"||ev==="change")));
+  qi.addEventListener("keydown",e=>{if(e.key==="Enter"){go(true);qi.blur()}});
+  last=null;go(true);
 }
 async function openHadith(id){
   const HD=await load("hadiths"),x=HD.find(h=>h.id===id);if(!x)return;
