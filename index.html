@@ -428,6 +428,37 @@ details summary{cursor:pointer;font-weight:600}
 .fgroup .fgt{font-family:var(--display);font-size:19px;color:var(--ink)}
 .fgroup>summary small{flex-basis:100%;color:var(--muted);font-size:12px}
 .fgroup.imp{border:2px solid var(--gold)}
+/* Du'as */
+.dua{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px;padding:0 14px 12px}
+.dua .dhd{margin:0 -14px 10px;padding:14px 14px 12px;background:linear-gradient(160deg,#0E6B47,#09503A);color:#fff;border-bottom:3px solid #C9A646;text-align:center;display:grid;gap:6px}
+.dua .dhd .eyebrow{color:#E9CF85;opacity:1}
+.dua .dhd h2{margin:0;color:#fff}
+.dua .dhd .q-ar{text-align:center;color:#fff}
+.dua .dhd .tr{font-style:italic;font-size:15px}
+.dua .dq{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.dua .dq span{border:1px solid rgba(255,255,255,.5);border-radius:99px;padding:2px 9px;font-size:12px}
+.dua .dh{margin:14px 0 6px;font-size:17px;display:flex;align-items:center;gap:6px}
+.dua .dh::before{content:"✦";color:var(--gold)}
+.dua .dph>div{display:grid;grid-template-columns:1fr;gap:1px;padding:7px 0;border-bottom:1px solid var(--line)}
+.dua .dph .ar{font-size:22px;line-height:1.7}
+.dua .dph small{color:var(--muted);font-size:13px}
+.dua .dph small b{color:var(--ink)}
+.dua .dsons{display:grid;gap:4px;margin-top:8px}
+.dua .dsons>div{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:6px;font-size:14px}
+.dua .dsons .ar{font-size:22px;text-align:center;color:var(--accent);line-height:1.4}
+.dua .dmots>div{display:grid;grid-template-columns:82px 84px 1fr;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}
+.dua .dmots .ar{font-size:19px;line-height:1.6}
+.dua .dmots i{color:var(--muted);font-size:13px}
+.dua .dsens{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dua .dsens span{background:var(--bg);border-radius:8px;padding:6px 9px;font-size:14px}
+.dua .dsens b{color:var(--accent)}
+.dua .dwhy{display:grid;gap:10px}
+.dua .dwhy p{margin:2px 0;font-size:14.5px}
+.dua .dwhy small{color:var(--muted);font-size:12.5px}
+.dua .dalt{background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:12px}
+.dua .dalt p{margin:4px 0;font-size:14px}
+.dua .dsrc{border-top:1px solid var(--line);padding-top:8px;margin:12px 0 0}
+.fbody .dua{margin:10px 0}
 .fgroup .flist{padding-bottom:10px}
 /* Unités : l'obligatoire en avant, le facultatif en retrait de teinte */
 .rg.sun,.rg.opt,.rg.wit{opacity:.45}
@@ -791,7 +822,7 @@ async function vNawafil(){
   const PR=[["Maghrib",D.A.maghrib],["Isha",D.A.isha],["Fajr",D.B.fajr],["Dhuhr",D.B.dhuhr],["Asr",D.B.asr]];
   const np=(PR.find(x=>x[1]>now)||[""])[0];
   let h=`<header class="band">${GEAR}<img class="bm" src="img/minaret.svg" alt=""><span class="eyebrow">Nawâfil</span><h1>Prières surérogatoires</h1><span class="meta">Ce que le Prophète priait en plus des cinq prières.</span></header>
-    <div class="row" style="margin-top:12px"><div class="seg"><button data-dseg="dhikr">Dhikr</button><button class="on" data-dseg="nawafil">Prières surérogatoires</button></div></div>
+    ${dsegRow()}
     <div class="box"><h3>Autour des cinq prières</h3><div class="ntab"><div class="nh"><span>Prière</span><span>Avant</span><span>Après</span></div>
     ${N.table.map(r=>`<div class="nr ${r[0]===np?"cur":""}"><b>${esc(r[0])}${r[0]===np?' <span class="pill cur">prochaine</span>':""}</b><span>${esc(r[1])}</span><span>${esc(r[2])}</span>${r[3]?`<i>${esc(r[3])}</i>`:""}</div>`).join("")}</div>
     <p class="src" style="margin:0">Les douze unités régulières : 4 avant Dhuhr, 2 après, 2 après Maghrib, 2 après Isha, 2 avant Fajr (At-Tirmidhî 415, Muslim 728).</p></div>`;
@@ -800,12 +831,34 @@ async function vNawafil(){
   $app.querySelectorAll("[data-dseg]").forEach(b=>b.onclick=()=>{DSEG=b.dataset.dseg;vDhikr()});
   N.sections.forEach((sec,si)=>$app.querySelectorAll(`[data-nf${si}]`).forEach(b=>b.onclick=()=>openItem(sec.items[+b.getAttribute("data-nf"+si)])));
 }
+function dsegRow(){return `<div class="row" style="margin-top:12px"><div class="seg">${[["dhikr","Dhikr"],["duas","Du'as"],["nawafil","Surérogatoires"]].map(([k,n])=>`<button data-dseg="${k}" class="${DSEG===k?"on":""}">${n}</button>`).join("")}</div></div>`}
+/* ---------- Du'as : fiche complète (phonétique, mot à mot, preuves) ---------- */
+function duaFiche(d,inPrayer){
+  return `<article class="dua" id="dua-${d.id}">
+    <div class="dhd"><span class="eyebrow">${inPrayer?"Fiche prière · ":""}${esc(d.st)}</span><h2>${esc(d.t)}</h2><div class="q-ar">${esc(d.ar)}</div><div class="tr">« ${esc(d.fr)} »</div><div class="dq">${d.quand.map(x=>`<span>${esc(x)}</span>`).join("")}</div></div>
+    <h3 class="dh">Phonétique</h3><div class="dph">${d.phon.map(([a,l,sy])=>`<div><span class="ar">${esc(a)}</span><b>${esc(l)}</b><small>${sy}</small></div>`).join("")}</div>
+    <div class="dsons">${d.sons.map(([a,t])=>`<div><span class="ar">${esc(a)}</span><span>${t}</span></div>`).join("")}</div>
+    <h3 class="dh">Sens, mot à mot</h3><div class="dmots">${d.mots.map(([a,l,f])=>`<div><span class="ar">${esc(a)}</span><i>${esc(l)}</i><span>${esc(f)}</span></div>`).join("")}</div>
+    <p class="src" style="margin:6px 0">${esc(d.motsNote)}</p><div class="dsens">${d.sens.map((x,i)=>`<span><b>${i+1}.</b> ${esc(x)}</span>`).join("")}</div>
+    <h3 class="dh">Pourquoi la Sunna le veut</h3><div class="dwhy">${d.pourquoi.map(([t,x,r])=>`<div><b>${esc(t)}</b><p>${esc(x)}</p><small>${esc(r)}</small></div>`).join("")}</div>
+    ${d.autre?`<div class="dalt"><b>Autre forme authentique</b> <small>(${esc(d.autre.ref)})</small><div class="q-ar">${esc(d.autre.ar)}</div><p>${esc(d.autre.fr)}</p>${d.autre.h?`<button class="linkbtn" data-oh="${d.autre.h}">Le hadith complet et son explication</button>`:""}</div>`:""}
+    <p class="src dsrc">Sources : ${esc(d.sources)}</p></article>`}
+async function vDuas(){
+  const L=await load("duas");
+  const cats=[...new Set(L.map(d=>d.cat))];
+  $app.innerHTML=`<header class="band">${GEAR}<img class="bm" src="img/minaret.svg" alt=""><span class="eyebrow">Invocations de la Sunna</span><h1>Du'as</h1><span class="meta">Le texte, la phonétique, le sens et la preuve.</span></header>${dsegRow()}
+    ${cats.map(c=>`<h2 class="fh">${esc(c)}</h2>${L.filter(d=>d.cat===c).map(d=>duaFiche(d)).join("")}`).join("")}
+    <p class="aw" style="margin-top:14px">Allah seul sait. والله أعلم</p>`;
+  $app.querySelectorAll("[data-dseg]").forEach(b=>b.onclick=()=>{DSEG=b.dataset.dseg;vDhikr()});
+  $app.querySelectorAll("[data-oh]").forEach(b=>b.onclick=e=>{e.preventDefault();openHadith(+b.dataset.oh)});
+}
 function vDhikr(){
   if(DSEG==="nawafil")return vNawafil();
+  if(DSEG==="duas")return vDuas();
   const c=k=>{const x=COUNTERS[k];return `<div class="dk ${k==="sunna"?"def":""}"><div class="row" style="justify-content:space-between"><h2>${esc(x.t)}</h2>${k==="sunna"?'<span class="pill gold">Par défaut</span>':""}</div>
     ${x.words?`<div class="words">${x.words.map(w=>`<span>${w}</span>`).join("")}</div>`:""}<p style="margin:0">${esc(x.d)}</p><p class="src" style="margin:0">${esc(x.ref)}</p>
     <button class="btn primary" data-count="${k}">Commencer</button></div>`};
-  $app.innerHTML=`<header class="band">${GEAR}<img class="bm" src="img/minaret.svg" alt=""><span class="eyebrow">Évocation d'Allah</span><h1>Dhikr</h1><span class="meta">Un compteur pour chaque moment.</span></header><div class="row" style="margin-top:12px"><div class="seg"><button class="on" data-dseg="dhikr">Dhikr</button><button data-dseg="nawafil">Prières surérogatoires</button></div></div>${c("sunna")}${c("paroles")}${c("coucher")}`;
+  $app.innerHTML=`<header class="band">${GEAR}<img class="bm" src="img/minaret.svg" alt=""><span class="eyebrow">Évocation d'Allah</span><h1>Dhikr</h1><span class="meta">Un compteur pour chaque moment.</span></header>${dsegRow()}${c("sunna")}${c("paroles")}${c("coucher")}`;
   $app.querySelectorAll("[data-count]").forEach(b=>b.onclick=()=>openCounter(b.dataset.count));
   $app.querySelectorAll("[data-dseg]").forEach(b=>b.onclick=()=>{DSEG=b.dataset.dseg;vDhikr()});
 }
@@ -1365,7 +1418,7 @@ async function vApprendre(){if(ASEG==="fiqh")await vFiqh();else vLire();$app.que
 function verseRef(r){const [a,b]=r.split(":").map(Number);return {a,b}}
 async function vFiqh(){
   $app.innerHTML='<p class="loading">Chargement…</p>';
-  const [F,HD,SU,AR,FR]=await Promise.all([load("fiqh"),load("hadiths"),load("sourates"),load("coran_ar"),load("coran_hamidullah")]);
+  const [F,HD,SU,AR,FR,DU]=await Promise.all([load("fiqh"),load("hadiths"),load("sourates"),load("coran_ar"),load("coran_hamidullah"),load("duas").catch(()=>[])]);
   const byId={};HD.forEach(h=>byId[h.id]=h);
   const verse=r=>{const {a,b}=verseRef(r);let off=0;for(let i=0;i<a-1;i++)off+=SU[i].v;return {ar:AR[off+b-1],fr:FR[off+b-1],nm:SU[a-1].tr}};
   const D=F[FSEG];
@@ -1378,7 +1431,7 @@ async function vFiqh(){
   const item=(it,pr)=>{
     const tag=it.a?`<span class="pill ok">Accord des écoles</span>`:(it.e?`<span class="pill gold">Divergence</span>`:"");
     const tab=it.e?`<div class="ftab">${SCH.map(([k,n])=>`<div><span>${n}</span><b>${esc(it.e[k]||"")}</b></div>`).join("")}</div>`:"";
-    return `<details class="fitem"><summary>${it.ic?`<span class="fic">${ILL[it.ic]}</span>`:""}<span class="ft">${esc(it.t)}${pr?proof(it):""}</span>${tag}</summary><div class="fbody">${it.d?`<p>${esc(it.d)}</p>`:""}${tab}<h4>Sources</h4>${it.src.map(src).join("")}</div></details>`};
+    return `<details class="fitem"><summary>${it.ic?`<span class="fic">${ILL[it.ic]}</span>`:""}<span class="ft">${esc(it.t)}${pr?proof(it):""}</span>${tag}</summary><div class="fbody">${it.d?`<p>${esc(it.d)}</p>`:""}${tab}${it.dua?(d=>d?duaFiche(d,1)+`<button class="btn" data-goduas>Toutes les du'as</button>`:"")(DU.find(x=>x.id===it.dua)):""}<h4>Sources</h4>${it.src.map(src).join("")}</div></details>`};
   const v=verse(D.verset);
   let h=`<header class="band">${GEAR}<img class="bm" src="img/minaret.svg" alt=""><span class="eyebrow">Selon le Coran et la Sunna</span><h1>Ablutions et prière</h1><span class="meta">La Sunna en avant, chaque geste avec sa preuve.</span></header>${asegRow()}
     <div class="row" style="margin-top:8px"><div class="seg"><button data-fseg="ablutions" class="${FSEG==="ablutions"?"on":""}">Ablutions</button><button data-fseg="priere" class="${FSEG==="priere"?"on":""}">Prière</button></div></div>
@@ -1394,6 +1447,7 @@ async function vFiqh(){
   $app.innerHTML=h;
   $app.querySelectorAll("[data-fseg]").forEach(b=>b.onclick=()=>{FSEG=b.dataset.fseg;vApprendre();window.scrollTo(0,0)});
   $app.querySelectorAll("[data-oh]").forEach(b=>b.onclick=e=>{e.preventDefault();openHadith(+b.dataset.oh)});
+  $app.querySelectorAll("[data-goduas]").forEach(b=>b.onclick=()=>{DSEG="duas";location.hash="#dhikr"});
 }
 function vLire(){
   const [L,tr,name,join]=LETTERS[LSEL];

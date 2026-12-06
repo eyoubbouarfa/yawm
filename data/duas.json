@@ -1,0 +1,51 @@
+[
+  {
+    "id": "istiftah",
+    "cat": "Prière",
+    "t": "Du'a al-istiftah",
+    "st": "L'invocation d'ouverture",
+    "ar": "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، وَتَبَارَكَ اسْمُكَ، وَتَعَالَى جَدُّكَ، وَلَا إِلَهَ غَيْرُكَ",
+    "fr": "Gloire à Toi, ô Allah, et par Ta louange. Béni soit Ton nom, élevée soit Ta grandeur, et il n'y a pas de divinité autre que Toi.",
+    "quand": ["Après le takbîr d'ouverture, avant la Fâtiha", "À voix basse", "1re unité", "Sunna, non obligatoire"],
+    "phon": [
+      ["سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ", "Subhânaka-llâhumma wa bihamdik", "sub·<b>hâ</b>·na·ka·l·<b>lâ</b>·hum·<b>ma</b> wa·bi·ham·dik"],
+      ["وَتَبَارَكَ اسْمُكَ", "Wa tabâraka-smuk", "wa·ta·<b>bâ</b>·ra·ka·s·muk"],
+      ["وَتَعَالَى جَدُّكَ", "Wa ta'âlâ jadduk", "wa·ta·<b>'â</b>·<b>lâ</b> <b>jad</b>·duk"],
+      ["وَلَا إِلَهَ غَيْرُكَ", "Wa lâ ilâha ghayruk", "wa·<b>lâ</b> i·<b>lâ</b>·ha <b>ghay</b>·ruk"]
+    ],
+    "sons": [
+      ["ح", "<b>h</b> soufflé du fond de la gorge (subhâna, hamd)."],
+      ["ع", "<b>'</b> serré dans la gorge, à ne pas avaler : ta-<b>'â</b>-lâ."],
+      ["غ", "<b>gh</b> : r grasseyé, comme le r parisien (ghayruk)."],
+      ["دّ", "<b>Shadda</b> : lettre doublée, jad-duk."],
+      ["اسْ", "Le alif de ismuk <b>tombe</b> en liaison : tabâraka-smuk."]
+    ],
+    "mots": [
+      ["سُبْحَانَكَ", "subhânaka", "Gloire à Toi (pur de tout défaut)"],
+      ["اللَّهُمَّ", "Allâhumma", "Ô Allah"],
+      ["وَبِحَمْدِكَ", "wa bihamdika", "et par Ta louange"],
+      ["وَتَبَارَكَ", "wa tabâraka", "et béni soit"],
+      ["اسْمُكَ", "ismuka", "Ton nom"],
+      ["وَتَعَالَى", "wa ta'âlâ", "et élevée soit"],
+      ["جَدُّكَ", "jadduka", "Ta grandeur, Ta majesté"],
+      ["وَلَا إِلَهَ", "wa lâ ilâha", "et pas de divinité"],
+      ["غَيْرُكَ", "ghayruka", "autre que Toi"]
+    ],
+    "motsNote": "La terminaison -ka / -k (ـكَ) veut dire « Toi, Ton » : tout le du'a parle directement à Allah.",
+    "sens": ["Je Te glorifie", "Ton nom est béni", "Ta majesté est élevée", "Toi seul es Dieu"],
+    "pourquoi": [
+      ["Le Prophète ﷺ le récitait", "Il ouvrait sa prière par « Subhânaka Allâhumma… » après le takbîr.", "Abû Dâwud 775, 776 · At-Tirmidhî 242, 243 · authentique selon al-Albânî"],
+      ["Ce silence n'est pas vide", "Abû Hurayra lui a demandé ce qu'il disait entre le takbîr et la récitation : il a répondu par une invocation.", "Al-Bukhârî 744 · Muslim 598"],
+      ["'Umar l'enseignait à voix haute", "Pour que les gens l'apprennent, alors qu'on le dit d'habitude à voix basse.", "Muslim 399"],
+      ["La louange avant la demande", "Le Prophète ﷺ a dit d'un homme qui invoquait sans louer Allah : « Celui-ci s'est trop pressé. » L'istiftah ouvre la prière par la louange.", "Abû Dâwud 1481 · At-Tirmidhî 3477"],
+      ["Une louange pure", "Ibn Taymiyya et Ibn al-Qayyim la préféraient car elle n'est que louange d'Allah. Forme retenue par les hanafites et les hanbalites.", "Avis de savants, pas un hadith"]
+    ],
+    "autre": {
+      "ref": "Al-Bukhârî 744, Muslim 598",
+      "ar": "اللَّهُمَّ بَاعِدْ بَيْنِي وَبَيْنَ خَطَايَايَ كَمَا بَاعَدْتَ بَيْنَ الْمَشْرِقِ وَالْمَغْرِبِ…",
+      "fr": "« Ô Allah, éloigne-moi de mes péchés comme Tu as éloigné l'Orient de l'Occident… » Une seule forme par prière.",
+      "h": 3104
+    },
+    "sources": "Abû Dâwud 775, 776, 1481 · At-Tirmidhî 242, 243, 3477 · Ibn Mâjah · Muslim 399, 598 · Al-Bukhârî 744. Authentifié par al-Albânî."
+  }
+]
