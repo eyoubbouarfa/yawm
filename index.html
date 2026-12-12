@@ -1115,6 +1115,7 @@ async function notifHealth(){
   try{const h=await (await fetch(PUSH_URL+"/health",{cache:"no-store"})).json();
     L.push(h.ok?`🟢 Serveur en marche · dernier passage il y a ${h.cronMinutesAgo} min`:`🔴 Serveur à l'arrêt${h.cronMinutesAgo!=null?` depuis ${h.cronMinutesAgo} min`:""}`);
     L.push(`Envois sur 48 h : ${h.sent48h} réussis, ${h.failed48h} en échec · ${h.subs} téléphones abonnés`);
+    if(h.lastLagSec!=null)L.push(`Dernier envoi parti ${h.lastLagSec<=60?"à l'heure":`avec ${Math.round(h.lastLagSec/60)} min de retard`} (${fd(h.lastLagAt)})`);
     if(h.lastError)L.push(`Dernière erreur : ${esc(String(h.lastError).slice(0,160))}`);
   }catch(e){L.push("🔴 Serveur injoignable")}
   try{if(S.notifOn&&"serviceWorker" in navigator){const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
@@ -1122,6 +1123,9 @@ async function notifHealth(){
     else{const st=await pushPost("/status",{endpoint:sub.endpoint});
       if(!st.known)L.push("🔴 Ce téléphone est inconnu du serveur : rouvre l'appli ou touche Tester.");
       else L.push(`${st.fail>=3?"🔴":"🟢"} Ce téléphone : ${st.events} rappels en attente${st.next?`, prochain ${fd(st.next)}`:""}${st.ok?` · dernier reçu ${fd(st.ok)}`:" · aucun envoi encore enregistré"}`);}}}catch(e){}
+  /* Retard d'arrivée mesuré sur ce téléphone : au-delà de 2 min, c'est l'économie de batterie qui retient la notification */
+  try{const r=await (await caches.open("nahar-diag")).match("lag");if(r){const g=await r.json(),mn=Math.round((g.at-g.t)/60000);
+    L.push(mn<=1?`🟢 Dernier rappel arrivé à l'heure sur ce téléphone (${fd(g.t)})`:`🟠 Dernier rappel arrivé avec ${mn} min de retard sur ce téléphone (${fd(g.t)}). Cause habituelle : l'économie de batterie. Réglages du téléphone › Applis › Nahar, puis Chrome › Batterie › « Sans restriction ».`)}}catch(e){}
   el.innerHTML=L.map(x=>`<span>${x}</span>`).join("");
 }
 function bindNotif(){
