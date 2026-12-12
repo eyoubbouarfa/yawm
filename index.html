@@ -1003,8 +1003,43 @@ function whiteBlock(now,onDark){
 }
 /* ---------- Notifications (Web Push via le serveur Nahar) ---------- */
 const PUSH_URL="https://yawm-notifs.reflexions-sami.workers.dev";/* adresse du serveur Cloudflare, ex. https://yawm-notifs.xxx.workers.dev */
-const NOTIF_KINDS={pri:["Prières","À l'heure de chaque prière obligatoire."],avant:["Rappel avant la prière","Quelques minutes avant l'adhan, le temps de faire ses ablutions."],lj:["Jeûne du lundi et du jeudi","La veille, au Maghrib."],blanc:["Jours blancs","Trois jours, deux jours puis la veille, au Maghrib."]};
-function notifOpts(){return Object.assign({pri:true,avant:false,avm:10,lj:true,blanc:true},S.notif||{})}
+const NOTIF_KINDS={pri:["Prières","À l'heure de chaque prière obligatoire."],avant:["Rappel avant la prière","Quelques minutes avant l'adhan, le temps de faire ses ablutions."],lj:["Jeûne du lundi et du jeudi","La veille, au Maghrib."],blanc:["Jours blancs","Trois jours, deux jours puis la veille, au Maghrib."],
+  vend:["Vendredi","Le matin : grand lavage, venir tôt, prières sur le Prophète ﷺ, Al-Kahf. Une heure avant le Maghrib : l'heure exaucée."],
+  an:["Jours bénis de l'année","La veille au Maghrib : dix premiers jours de Dhoû al-hijja, Arafat, Tâsoû'â' et Âshoûrâ', dix dernières nuits de Ramadân, six jours de Shawwâl."],
+  adh:["Adhkar du matin et du soir","Après le Fajr et après le Maghrib."],
+  duha:["Prière du Duhâ","Au milieu de la matinée."],
+  dorm:["Avant de dormir","Witr, sourate Al-Mulk, Ayat al-Kursî, à l'heure du coucher choisie plus bas."]};
+const NOTIF_SUNNA="vend";/* première case de la rubrique « Actes de la Sunna » */
+const NOTIF_MAX=390;/* le serveur garde au plus 400 rappels par téléphone */
+function notifOpts(){return Object.assign({pri:true,avant:false,avm:10,lj:true,blanc:true,vend:true,an:true,adh:false,duha:false,dorm:false},S.notif||{})}
+/* Rappels des actes de la Sunna, avec leurs sources (Coran, Al-Bukhârî, Muslim, At-Tirmidhî) */
+function sunnaEvents(d,P,o,add){
+  const [bh,bm]=(S.bed||"22:30").split(":").map(Number),dow=d.getDay(),A="Allah seul sait. والله أعلم";
+  const at=(t,min)=>new Date(t.getTime()+min*60000);
+  if(o.adh){
+    add(at(P.fajr,20),"Adhkar du matin","« Glorifie ton Seigneur avant le lever du soleil » (Coran 20:130). Sayyid al-istighfâr : qui le dit avec conviction le matin et meurt ce jour-là est des gens du Paradis (Al-Bukhârî 6306). 100 fois Subhân Allah wa bihamdih (Muslim 2692).","adh");
+    add(at(P.maghrib,15),"Adhkar du soir","« Nous nous retrouvons au soir… » (Muslim 2723). 3 fois « Bismillah alladhî lâ yadurru… » : rien ne lui nuira (At-Tirmidhî 3388, bon et authentique). Sayyid al-istighfâr (Al-Bukhârî 6306).","adh");
+  }
+  if(o.duha)add(new Date((P.sunrise.getTime()+P.dhuhr.getTime())/2),"Prière du Duhâ","Chaque articulation doit une aumône chaque matin, et deux unités de Duhâ y suffisent (Muslim 720). Le Prophète ﷺ l'a conseillée à Abû Hurayra (Al-Bukhârî 1981, Muslim 721).","duha");
+  if(o.dorm){let b=new Date(d.getFullYear(),d.getMonth(),d.getDate(),bh,bm);if(b<P.isha)b=at(P.isha,60);
+    add(b,"Avant de dormir : Witr et Al-Mulk","Qui craint de ne pas se lever en fin de nuit, qu'il prie le Witr en début de nuit (Muslim 755). Le Prophète ﷺ ne dormait pas avant d'avoir lu As-Sajda et Al-Mulk (At-Tirmidhî 2892). Ayat al-Kursî : un gardien jusqu'au matin (Al-Bukhârî 2311).","dorm")}
+  if(o.vend&&dow===5){
+    add(new Date(Math.max(at(P.sunrise,60).getTime(),at(P.dhuhr,-150).getTime())),"Jour du vendredi","Grand lavage et venir tôt : à la première heure, comme qui offre un chameau (Al-Bukhârî 881, Muslim 850). Qui prie une fois sur le Prophète ﷺ, Allah prie sur lui dix fois (Muslim 408). Lire Al-Kahf (Al-Hâkim, authentifié par Al-Albânî).","vend");
+    add(at(P.maghrib,-60),"Vendredi : l'heure exaucée","Il y a le vendredi une heure où le musulman qui demande un bien à Allah le reçoit (Al-Bukhârî 935, Muslim 852). Beaucoup de savants la cherchent avant le Maghrib. "+A,"vend");
+  }
+  if(o.an){
+    const day=k=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+k),h0=hijri(d),h=hijri(day(1));if(!h)return;
+    const unsure=x=>hSensitive(x)&&!hConfirmed(x)?" Date à confirmer par l'annonce officielle.":"";
+    let ti=null,b;
+    if(h.m===12&&h.d===1){ti="Demain : les dix jours de Dhoû al-hijja";b="Aucun jour où les bonnes œuvres sont plus aimées d'Allah que ces dix jours (Al-Bukhârî 969). Multiplier dhikr, jeûne (sauf le jour de l'Aïd) et aumône."+unsure(h)}
+    else if(h.m===12&&h.d===9){ti="Demain : jeûne d'Arafat";b="Le jeûne d'Arafat efface les péchés de l'année passée et de l'année à venir (Muslim 1162), pour qui n'est pas au pèlerinage."+unsure(h)}
+    else if(h.m===1&&h.d===9){ti="Demain : jeûne de Tâsoû'â'";b="« Si je vis jusqu'à l'an prochain, je jeûnerai le neuvième » (Muslim 1134), avec Âshoûrâ' le lendemain. "+A}
+    else if(h.m===1&&h.d===10){ti="Demain : jeûne d'Âshoûrâ'";b="Le jeûne d'Âshoûrâ' efface les péchés de l'année passée (Muslim 1162). "+A}
+    else if(h.m===9&&h.d===21){ti="Les dix dernières nuits de Ramadân";b="Le Prophète ﷺ redoublait d'efforts, veillait la nuit et réveillait sa famille (Al-Bukhârî 2024). Cherchez Laylat al-Qadr dans les nuits impaires (Al-Bukhârî 2017)."}
+    else if(h0&&h0.m===10&&h0.d===1){ti="Six jours de Shawwâl";b="Qui jeûne Ramadân puis six jours de Shawwâl, c'est comme le jeûne de toute l'année (Muslim 1164). À partir de demain, à la suite ou séparés."+unsure(h0)}
+    if(ti)add(P.maghrib,ti,b,"an");
+  }
+}
 function notifEvents(nDays){
   const [la,ln]=LL(),m=METHODS[S.method],o=notifOpts(),ev=[],now=Date.now();
   const add=(t,ti,b,tg)=>{if(t.getTime()>now+30000)ev.push({t:t.getTime(),ti,b,tg})};
@@ -1016,6 +1051,7 @@ function notifEvents(nDays){
     const five=[["Fajr",P.fajr],["Dhuhr",P.dhuhr],["Asr",P.asr],["Maghrib",P.maghrib],["Isha",P.isha]];
     if(o.avant){const mn=+o.avm||10;five.forEach(([n,t])=>add(new Date(t.getTime()-mn*60000),`${n} dans ${mn} min · ${hm(t)}`,"Le temps de faire tes ablutions.","pri"))}
     if(o.pri)five.forEach(([n,t])=>add(t,`${n} · ${hm(t)}`,"☺️","pri"));
+    sunnaEvents(d,P,o,add);
     const tm=day(d,1),ht=hijri(tm),N=prayerTimes(tm,la,ln,m,S.asr),dows=[];
     if(o.lj&&!forbidden(ht)){if(tm.getDay()===1)dows.push("lundi");if(tm.getDay()===4)dows.push("jeudi")}
     let white=null;
@@ -1036,6 +1072,8 @@ function notifEvents(nDays){
   add(new Date(PL.dhuhr.getTime()+30*60000),"Tes rappels s'arrêtent bientôt","Ouvre Nahar pour prolonger tes notifications.","renew");
   return ev;
 }
+/* Autant de jours que possible sans dépasser la limite du serveur */
+function notifEventsFit(){let n=30,ev=notifEvents(n);while(ev.length>NOTIF_MAX&&n>7)ev=notifEvents(--n);return ev}
 function notifSupport(){
   if(!PUSH_URL)return "off";
   if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
@@ -1044,7 +1082,7 @@ function notifSupport(){
   }
   return "ok";
 }
-const notifKey=()=>JSON.stringify([5,S.href,JSON.stringify((S.offi||{})[S.href]||[]),LL(),S.method,S.asr,notifOpts(),S.hsrc,S.hAdj||0,S.hOff||0]);
+const notifKey=()=>JSON.stringify([6,S.bed,S.href,JSON.stringify((S.offi||{})[S.href]||[]),LL(),S.method,S.asr,notifOpts(),S.hsrc,S.hAdj||0,S.hOff||0]);
 const b64u=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64u=k=>Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")+"==".slice(0,(4-k.length%4)%4)),c=>c.charCodeAt(0));
 /* Abonnement toujours valide : recréé s'il a disparu ou si la clé du serveur a changé */
@@ -1073,7 +1111,7 @@ async function pushSync(force){
       S.pushSt=st;S.stAt=Date.now();save();
     }catch(e){}}
     const k=notifKey()+sub.endpoint;if(!force&&S.pushKey===k&&Date.now()-(S.pushAt||0)<20*3600000)return;
-    const ev=notifEvents(30),res=await pushPost("/schedule",{sub:sub.toJSON(),events:ev});
+    const ev=notifEventsFit(),res=await pushPost("/schedule",{sub:sub.toJSON(),events:ev});
     const nx=ev.slice().sort((a,b)=>a.t-b.t)[0];
     S.pushKey=k;S.pushAt=Date.now();S.pushN=res&&res.n||ev.length;S.pushNext=nx?[nx.t,nx.ti]:null;S.pushErr=null;save();
   }catch(e){S.pushErr=String(e&&e.message||e);save()}})();
@@ -1102,7 +1140,7 @@ function notifBox(){
     :"Désactivées.";
   return `<div class="box"><h3>Notifications</h3>
     <p style="margin:0" id="ntst">${msg}</p>
-    ${st==="ok"?`${Object.entries(NOTIF_KINDS).map(([k,[n,d]])=>`<label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" data-nk="${k}" ${o[k]?"checked":""} style="margin-top:4px"><span>${n}<span class="src" style="display:block;font-weight:400">${d}</span>${k==="avant"?`<select id="navm" aria-label="Minutes avant la prière" style="margin-top:6px;font-weight:400">${[5,10,15].map(x=>`<option value="${x}" ${(+o.avm||10)===x?"selected":""}>${x} minutes avant</option>`).join("")}</select>`:""}</span></label>`).join("")}
+    ${st==="ok"?`${Object.entries(NOTIF_KINDS).map(([k,[n,d]])=>`${k===NOTIF_SUNNA?`<div style="font-weight:700;margin-top:6px">Actes de la Sunna</div>`:""}<label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" data-nk="${k}" ${o[k]?"checked":""} style="margin-top:4px"><span>${n}<span class="src" style="display:block;font-weight:400">${d}</span>${k==="avant"?`<select id="navm" aria-label="Minutes avant la prière" style="margin-top:6px;font-weight:400">${[5,10,15].map(x=>`<option value="${x}" ${(+o.avm||10)===x?"selected":""}>${x} minutes avant</option>`).join("")}</select>`:""}</span></label>`).join("")}
     <div class="row">${on?`<button class="btn" id="noff">Désactiver</button><button class="btn gold" id="ntest">Tester</button>`:`<button class="btn primary" id="non">Activer les notifications</button>`}</div>`:""}
     <div id="nhealth" class="src" style="margin:0;display:grid;gap:2px"><span>État du serveur : vérification…</span></div>
     <p class="src" style="margin:0">L'appli prépare les rappels des 30 prochains jours et les remet au serveur d'envoi : des heures et des textes, sans ta position. Ils se renouvellent chaque jour à l'ouverture, ou dès qu'un réglage change.</p></div>`;
@@ -1688,7 +1726,7 @@ function vReglages(){
     <label for="city">Ou une ville de la liste<select id="city"><option value="">—</option>${Object.keys(CITIES).map(c=>`<option ${!S.loc&&c===S.city?"selected":""}>${c}</option>`).join("")}</select></label>
     <label for="method">Méthode de calcul de Fajr et Isha<select id="method">${Object.entries(METHODS).map(([k,v])=>`<option value="${k}" ${k===S.method?"selected":""}>${v.n}</option>`).join("")}</select></label>
     <div class="grid2"><label for="asr">Asr<select id="asr"><option value="1" ${S.asr==1?"selected":""}>Majorité (ombre ×1)</option><option value="2" ${S.asr==2?"selected":""}>Hanafite (ombre ×2)</option></select></label>
-    <label for="bed">Rappel « avant de dormir » (agenda)<input type="time" id="bed" value="${esc(S.bed)}"></label></div>
+    <label for="bed">Heure du coucher (rappel « avant de dormir »)<input type="time" id="bed" value="${esc(S.bed)}"></label></div>
     <p class="src" style="margin:0">Aujourd'hui : Fajr ${hm(T.fajr)} · Lever ${hm(T.sunrise)} · Dhuhr ${hm(T.dhuhr)} · Asr ${hm(T.asr)} · Maghrib ${hm(T.maghrib)}. Compare-les une fois avec ta mosquée et ajuste la méthode si besoin.</p>
   </div>
   <div class="box"><h3>Début des mois hégiriens</h3>
