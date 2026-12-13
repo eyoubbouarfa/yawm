@@ -1025,10 +1025,10 @@ function notifEvents(nDays){
     let ti,b;
     if(white&&white.k>1){
       ti=`Jours blancs dans ${white.k} jours`;b=`${cap(solarRange(day(d,white.k),white.first===14?2:3))} (${span} ${mois}). La récompense d'une année de jeûne est promise pour les trois jours accomplis. Allah seul sait. والله أعلم`;
-      if(dows.length){ti=`Demain : jeûne du ${dows[0]} · jours blancs dans ${white.k} jours`;b=`Formuler l'intention et prévoir le repas d'avant l'aube. Fajr à ${hm(N.fajr)}, rupture au Maghrib à ${hm(N.maghrib)}. `+b}
+      if(dows.length){ti=`Demain : jeûne du ${dows[0]} · jours blancs dans ${white.k} jours`;b=`Prévoir le repas d'avant l'aube (sahûr). Fajr à ${hm(N.fajr)}, rupture au Maghrib à ${hm(N.maghrib)}. `+b}
     }else{
       const what=[...dows.map(x=>"jeûne du "+x),...(white?["premier des jours blancs"]:[])].join(" et ");
-      ti=`Demain : ${what}`;b=`Formuler l'intention et prévoir le repas d'avant l'aube. Fajr à ${hm(N.fajr)}, rupture au Maghrib à ${hm(N.maghrib)}.${white?` Jours blancs : ${solarRange(day(d,1),white.first===14?2:3)} (${span} ${mois}).`:""}`;
+      ti=`Demain : ${what}`;b=`Prévoir le repas d'avant l'aube (sahûr). Fajr à ${hm(N.fajr)}, rupture au Maghrib à ${hm(N.maghrib)}.${white?` Jours blancs : ${solarRange(day(d,1),white.first===14?2:3)} (${span} ${mois}).`:""}`;
     }
     add(P.maghrib,ti,b,"jeune");
   }
@@ -1256,7 +1256,7 @@ function buildICS(kind,nDays){
       if(h&&h.m===12&&h.d===9)reasons.push("jour d'Arafat");
       if(h&&h.m===1&&(h.d===9||h.d===10))reasons.push(h.d===9?"Tâsoû'â'":"Âshoûrâ'");
       if(reasons.length&&!(h&&(h.m===9||(h.m===10&&h.d===1)||(h.m===12&&h.d>=10&&h.d<=13))))
-        add(new Date(P.isha.getTime()+30*60000),"Demain : jeûne du "+reasons.join(", "),`Formuler l'intention et prévoir le repas d'avant l'aube. Fajr demain à ${hm(N.fajr)}, rupture au Maghrib à ${hm(N.maghrib)}.${reasons.some(r=>/blanc/.test(r))?" Jours blancs : la récompense d'une année de jeûne est promise pour les trois jours accomplis. Allah seul sait. والله أعلم":""}`,0);
+        add(new Date(P.isha.getTime()+30*60000),"Demain : jeûne du "+reasons.join(", "),`Prévoir le repas d'avant l'aube (sahûr). Fajr demain à ${hm(N.fajr)}, rupture au Maghrib à ${hm(N.maghrib)}.${reasons.some(r=>/blanc/.test(r))?" Jours blancs : la récompense d'une année de jeûne est promise pour les trois jours accomplis. Allah seul sait. والله أعلم":""}`,0);
     }
   }
   const now=icsDate(new Date());
