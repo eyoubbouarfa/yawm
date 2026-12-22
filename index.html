@@ -369,6 +369,7 @@ select,input[type=time]{width:100%;max-width:100%;min-width:0;padding:9px 10px;b
 .onb li b{color:#F1D98A}
 .onb li i{font-style:normal;color:#F1D98A;font-size:18px}
 .onb .om{font-size:14px;min-height:20px;color:#F1D98A}
+.onb select{color:#17231D;background:#fff}
 .onb .ob{display:grid;gap:10px}
 .onb .ob button{border-radius:12px;padding:13px 14px;font-size:16px;font-weight:700;border:1px solid rgba(241,217,138,.6);background:rgba(0,0,0,.18);color:#fff}
 .onb .ob button.pr{background:#F1D98A;color:#0A3F2B;border-color:#F1D98A}
@@ -512,6 +513,8 @@ function save(){try{localStorage.setItem("mq-settings",JSON.stringify(S))}catch(
 /* ---------- Position ---------- */
 function LL(){return S.loc&&isFinite(S.loc.lat)?[S.loc.lat,S.loc.lng]:(CITIES[S.city]||CITIES["Clermont-Ferrand"])}
 function placeName(){return S.loc&&S.loc.name?S.loc.name:S.city}
+/* Clermont-Ferrand n'est qu'une valeur de départ : sans position ni ville choisie, aucun horaire n'est affiché ni envoyé */
+function hasPlace(){return !!(S.loc&&isFinite(S.loc.lat))||!!S.cityOk||S.city!=="Clermont-Ferrand"}
 function locate(){return new Promise((res,rej)=>{
   if(!navigator.geolocation)return rej(new Error("Ce téléphone ne permet pas la localisation ici."));
   navigator.geolocation.getCurrentPosition(async pos=>{
@@ -528,19 +531,32 @@ function toast(html){
 }
 let LASTAUTO=0;
 function autoLocate(){
-  if(S.autoLoc===false||!navigator.geolocation||Date.now()-LASTAUTO<20*60000)return;LASTAUTO=Date.now();
+  if(!hasPlace()||S.autoLoc===false||!navigator.geolocation||Date.now()-LASTAUTO<20*60000)return;LASTAUTO=Date.now();
   navigator.geolocation.getCurrentPosition(async pos=>{
     const np={lat:+pos.coords.latitude.toFixed(4),lng:+pos.coords.longitude.toFixed(4)};
-    const had=S.loc&&isFinite(S.loc.lat),prevName=placeName();
+    const had=S.loc&&isFinite(S.loc.lat);
     if(had&&distKm(S.loc,np)<8)return;
     let name="Ma position";
     try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${np.lat}&longitude=${np.lng}&localityLanguage=fr`);const j=await r.json();name=j.city||j.locality||j.principalSubdivision||name}catch(e){}
     S.loc={name,lat:np.lat,lng:np.lng,src:"auto"};save();
-    toast(had||prevName!==name?`<b>Tu t'es déplacé : ${esc(name)}.</b><br>Les horaires de prière sont mis à jour.`:`<b>Localisation : ${esc(name)}.</b><br>Horaires calculés pour ta position.`);
+    toast(had?`<b>Tu t'es déplacé : ${esc(name)}.</b><br>Les horaires de prière sont mis à jour.`:`<b>Localisation : ${esc(name)}.</b><br>Horaires calculés pour ta position.`);
     if(["chemin","reglages","jeune"].includes(view)&&!$dlg.innerHTML)route();
   },err=>{if(err.code===1&&!S.locDeniedShown){S.locDeniedShown=1;save();toast(`Localisation non autorisée : horaires pour <b>${esc(placeName())}</b>.<br>Modifiable dans les Réglages.`)}},{enableHighAccuracy:false,timeout:15000,maximumAge:600000});
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")autoLocate()});
+/* Demande du lieu : position, ou recherche de ville ; sans internet, liste des grandes villes */
+function placeAsk(root,done){
+  root.innerHTML=`<button class="btn primary" type="button" data-pgeo>Utiliser ma position</button>
+    <form class="row" data-pform style="flex-wrap:nowrap"><input class="search" type="text" placeholder="Ou écris ta ville" aria-label="Chercher une ville" autocomplete="off"><button class="btn" type="submit">Chercher</button></form>
+    <p class="src" data-pmsg role="status" style="margin:0">Ta position sert à calculer tes horaires et à trouver le nom de ta ville.</p><div class="cards" data-pres></div>`;
+  const $=q=>root.querySelector(q),m=t=>{const e=$("[data-pmsg]");if(e)e.textContent=t};
+  const list=(L,pick)=>{const b=$("[data-pres]");if(!b)return;b.innerHTML=L.map((x,i)=>`<button class="card" type="button" data-pi="${i}"><span class="t">${esc(x.name)}</span>${x.detail?`<span class="r">${esc(x.detail)}</span>`:""}</button>`).join("");
+    b.querySelectorAll("[data-pi]").forEach(e=>e.onclick=()=>{pick(L[+e.dataset.pi]);save();done()})};
+  $("[data-pgeo]").onclick=()=>{m("Localisation…");locate().then(()=>{S.autoLoc=true;save();if(root.isConnected)done()}).catch(e=>m(e.message==="Ce téléphone ne permet pas la localisation ici."?e.message:"Position indisponible. Écris ta ville juste au-dessus."))};
+  $("[data-pform]").onsubmit=async e=>{e.preventDefault();const q=$("input").value.trim();if(!q)return;m("Recherche…");
+    try{const L=await searchCity(q);m(L.length?"Touche ta ville.":"Aucune ville trouvée. Vérifie l'orthographe.");list(L,x=>{S.loc={name:x.name,lat:x.lat,lng:x.lng,src:"search"};S.autoLoc=false})}
+    catch(err){m("La recherche a besoin d'internet. En attendant, choisis une grande ville proche.");list(Object.keys(CITIES).map(name=>({name})),x=>{S.city=x.name;S.cityOk=1;S.loc=null;S.autoLoc=false})}};
+}
 async function searchCity(q){
   const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=fr&format=json`);
   const j=await r.json();return (j.results||[]).map(x=>({name:x.name,detail:[x.admin1,x.country].filter(Boolean).join(", "),lat:+x.latitude.toFixed(4),lng:+x.longitude.toFixed(4)}));
@@ -697,6 +713,9 @@ function card(x,mini){
 }
 function bindCards(root){root.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>openItem(J[+b.dataset.j]))}
 function vChemin(){
+  if(!hasPlace()){
+    $app.innerHTML=`<header class="band">${GEAR}<img class="bm" src="img/minaret.svg" alt=""><h1>Où pries-tu ?</h1><span class="meta">Les heures de prière dépendent de ta ville.</span></header><div class="box" id="askplace"></div>`;
+    placeAsk(document.getElementById("askplace"),()=>{SCROLLNEXT=true;route()});return}
   const now=new Date(),D=islamicDay(now),st=D.steps,cur=st[D.cur],next=st[D.cur+1];
   document.documentElement.style.setProperty("--phase",PHASE[cur.k]);
   const dateStr=now.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"}).replace(/^./,c=>c.toUpperCase()).replace(/\.$/,"");
@@ -771,7 +790,7 @@ let USERMOVED=false,HIDDENAT=0;
 function centerNow(force){if(view!=="chemin"||(USERMOVED&&!force))return;const n=FOCUSGRACE?document.querySelector(".tl .step.lvl0"):document.getElementById("now");if(!n)return;
   requestAnimationFrame(()=>{const a=n.getBoundingClientRect(),bd=document.querySelector(".band.stick"),y=window.scrollY+a.top-(bd?bd.offsetHeight:0)-44;window.scrollTo({top:Math.max(0,y)})})}
 ["touchstart","wheel","keydown"].forEach(ev=>addEventListener(ev,()=>{if(!document.querySelector(".splash"))USERMOVED=true},{passive:true}));
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")HIDDENAT=Date.now();else{if(HIDDENAT&&Date.now()-HIDDENAT>1800000)gcStart();if(HIDDENAT&&Date.now()-HIDDENAT>30000&&view==="chemin"){USERMOVED=false;route();}}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")HIDDENAT=Date.now();else{if(HIDDENAT&&Date.now()-HIDDENAT>1800000)gcStart();if(HIDDENAT&&Date.now()-HIDDENAT>30000&&view==="chemin"&&hasPlace()){USERMOVED=false;route();}}});
 let SCROLLNEXT=true;
 const OPEN=new Set();let LASTCUR=null,LASTNP=undefined,NOWNP=null,FOCUSGRACE=false;
 const GRACE_MS=30*60000;
@@ -780,7 +799,7 @@ function placeFill(){const n=document.getElementById("now"),f=document.getElemen
 function until(t,bare){const m=Math.max(0,Math.round((t-new Date())/60000)),d=Math.floor(m/1440),h=Math.floor(m%1440/60),r=(d?d+" j "+h+" h "+String(m%60).padStart(2,"0"):h?h+" h "+String(m%60).padStart(2,"0"):m+" min");return r}
 setInterval(()=>{
   document.querySelectorAll("[data-cd]").forEach(e=>e.textContent=until(new Date(+e.dataset.cd)));
-  if(view!=="chemin")return;
+  if(view!=="chemin"||!hasPlace())return;
   const D=islamicDay(new Date());
   const cs=D.steps[D.cur],g=!!(cs.p&&new Date()-cs.s<GRACE_MS);
   if((cs.k!==LASTCUR||g!==FOCUSGRACE)&&!$dlg.innerHTML){SCROLLNEXT=!USERMOVED;vChemin();return}
@@ -1069,7 +1088,7 @@ let PUSHING=null;
 async function pushSync(force){
   if(PUSHING){await PUSHING.catch(()=>{});if(!force)return}
   PUSHING=(async()=>{try{
-    if(!S.notifOn||notifSupport()!=="ok"||Notification.permission!=="granted")return;
+    if(!hasPlace()||!S.notifOn||notifSupport()!=="ok"||Notification.permission!=="granted")return;
     const reg=await navigator.serviceWorker.ready;let sub=await ensureSub(reg,force);
     /* Contrôle régulier : le serveur a-t-il bien nos rappels, et ses envois passent-ils ? */
     if(force||Date.now()-(S.stAt||0)>6*3600e3){try{
@@ -1086,6 +1105,7 @@ async function pushSync(force){
   try{await PUSHING}finally{PUSHING=null}
 }
 async function notifEnable(){
+  if(!hasPlace())throw new Error("Indique d'abord ta ville : les rappels suivent tes horaires de prière.");
   const perm=await Notification.requestPermission();
   if(perm!=="granted")throw new Error("Notifications refusées. Autorise-les pour Nahar dans les réglages du téléphone.");
   await ensureSub(await navigator.serviceWorker.ready,true);
@@ -1104,6 +1124,7 @@ function notifBox(){
   const o=notifOpts(),on=S.notifOn&&st==="ok"&&Notification.permission==="granted";
   const msg=st==="ios"?"Sur iPhone, ajoute d'abord l'appli à l'écran d'accueil (Partager, puis « Sur l'écran d'accueil »), puis ouvre-la depuis l'icône."
     :st==="no"?"Ce navigateur ne permet pas les notifications. Ouvre l'appli installée sur l'écran d'accueil."
+    :on&&!hasPlace()?"Activées, mais aucune ville n'est choisie : indique-la plus haut pour recevoir des rappels à la bonne heure."
     :on?"Activées pour "+esc(placeName())+". Elles arrivent même appli fermée, avec le son de notification du téléphone."+(S.pushAt?` Rappels remis au serveur le ${new Date(S.pushAt).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} (${S.pushN||"?"} rappels)${S.pushNext&&S.pushNext[0]>Date.now()?`, prochain : ${esc(S.pushNext[1])}`:""}.`:" Rappels pas encore remis au serveur : touche Tester puis rouvre l'appli.")+(S.pushSt&&S.pushSt.ok?` Dernier envoi réussi le ${new Date(S.pushSt.ok).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}.`:"")
     :"Désactivées.";
   return `<div class="box"><h3>Notifications</h3>
@@ -1197,10 +1218,10 @@ function onboarding(){
       <li><i>◆</i><span><b>Coran, hadiths, jeûne, dhikr</b> : tout fonctionne aussi hors connexion.</span></li></ul>`,
     ()=>`<span class="ok">Étape 2 sur 3</span><h2>Tes horaires de prière</h2>
       <ul><li><i>◆</i><span>Ils sont calculés pour ta ville, directement sur ton téléphone.</span></li>
-      <li><i>◆</i><span>Ville actuelle : <b id="obcity">${esc(placeName())}</b></span></li></ul>
+      <li><i>◆</i><span>Ville actuelle : <b id="obcity">${hasPlace()?esc(placeName()):"à choisir"}</b></span></li></ul>
       <div class="ob"><button class="pr" id="obgeo">Utiliser ma position</button></div>
       <label style="display:grid;gap:6px;font-size:14px">Début des mois (Ramadan, Aïds) selon<select id="obref" style="padding:11px;border-radius:12px;font-size:15px">${Object.entries(HREF).map(([k,v])=>`<option value="${k}" ${S.href===k?"selected":""}>${v}</option>`).join("")}</select></label>
-      <p class="om" id="obm">Tu peux aussi choisir ta ville et la méthode de calcul dans Réglages.</p>`,
+      <p class="om" id="obm">Tu peux aussi écrire ta ville juste après, sur l'écran Chemine.</p>`,
     ()=>{const st=notifSupport(),on=notifActive();return `<span class="ok">Étape 3 sur 3</span><h2>Ne manque aucune prière</h2>
       <ul><li><i>◆</i><span>Une notification <b>à l'heure de chaque prière</b>.</span></li>
       <li><i>◆</i><span>La veille au Maghrib, un rappel pour le <b>jeûne du lundi, du jeudi et des jours blancs</b>.</span></li></ul>
@@ -1215,7 +1236,7 @@ function onboarding(){
     document.getElementById("obnx").onclick=()=>{if(k<2){k++;show()}else done()};
     const sk=document.getElementById("obskip");if(k<2)sk.onclick=done;
     const rf=document.getElementById("obref");if(rf)rf.onchange=()=>{S.href=rf.value;save()};
-    const g=document.getElementById("obgeo");if(g)g.onclick=()=>{m("Localisation…");S.autoLoc=true;locate().then(()=>{document.getElementById("obcity").textContent=placeName();m("C'est fait. Tes horaires sont calculés pour "+placeName()+".")}).catch(e=>m(e.message))};
+    const g=document.getElementById("obgeo");if(g)g.onclick=()=>{m("Localisation…");S.autoLoc=true;locate().then(()=>{document.getElementById("obcity").textContent=placeName();m("C'est fait. Tes horaires sont calculés pour "+placeName()+".")}).catch(()=>m("Position indisponible. Tu pourras écrire ta ville juste après, sur l'écran Chemine."))};
     const a=document.getElementById("obon");if(a)a.onclick=()=>{if(notifActive()){m("Déjà activées. Touche Tester.");return}m("Activation…");notifEnable().then(()=>{a.textContent="Notifications activées";m("C'est fait. Touche Tester pour vérifier.")}).catch(e=>m(e.message))};
     const t=document.getElementById("obtest");if(t)t.onclick=()=>{m("Envoi d'une notification de test…");notifTest().then(()=>m("Envoyée : elle arrive dans quelques secondes.")).catch(e=>m(e.message))};
   };
@@ -1274,6 +1295,7 @@ function buildICS(kind,nDays){
   return L.map(l=>{let o="";while(l.length>74){o+=l.slice(0,74)+"\r\n ";l=l.slice(74)}return o+l}).join("\r\n");
 }
 async function downloadICS(kind){
+  if(!hasPlace()){const e=document.getElementById("icsmsg");if(e)e.textContent="Choisis d'abord ta ville, plus haut.";return}
   const txt=buildICS(kind,60),name="au-quotidien-"+kind+".ics",msg=t=>{const m=document.getElementById("icsmsg");if(m)m.textContent=t};
   try{
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/calendar"}));a.download=name;document.body.appendChild(a);a.click();a.remove();
@@ -1685,17 +1707,17 @@ function vReglages(){
   $app.innerHTML=`<div class="pagehead"><h1>Réglages</h1><p>Les horaires et la chronologie en dépendent.</p></div>
   <div class="box">
     <h3>Ma position</h3>
-    <p style="margin:0"><b>${esc(placeName())}</b> <span class="src">(${LL()[0].toFixed(2)}, ${LL()[1].toFixed(2)})</span></p>
+    <p style="margin:0">${hasPlace()?`<b>${esc(placeName())}</b> <span class="src">(${LL()[0].toFixed(2)}, ${LL()[1].toFixed(2)})</span>`:"<b>Aucune ville choisie</b>"}</p>
     <div class="row"><button class="btn primary" id="geo">Me localiser</button></div>
     <form class="row" id="cityf" style="flex-wrap:nowrap"><input class="search" id="cityq" type="text" placeholder="Ou chercher une ville" aria-label="Chercher une ville" autocomplete="off"><button class="btn" type="submit">Chercher</button></form>
     <div class="cards" id="cityres"></div>
     <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="autoloc" ${S.autoLoc===false?"":"checked"}> Mettre à jour ma position automatiquement</label>
     <p class="src" style="margin:0" id="geomsg">À chaque ouverture, si tu as changé de ville, l'appli le signale et recalcule les horaires. La position reste sur le téléphone.</p>
-    <label for="city">Ou une ville de la liste<select id="city"><option value="">—</option>${Object.keys(CITIES).map(c=>`<option ${!S.loc&&c===S.city?"selected":""}>${c}</option>`).join("")}</select></label>
+    <label for="city">Ou une ville de la liste<select id="city"><option value="">—</option>${Object.keys(CITIES).map(c=>`<option ${hasPlace()&&!S.loc&&c===S.city?"selected":""}>${c}</option>`).join("")}</select></label>
     <label for="method">Méthode de calcul de Fajr et Isha<select id="method">${Object.entries(METHODS).map(([k,v])=>`<option value="${k}" ${k===S.method?"selected":""}>${v.n}</option>`).join("")}</select></label>
     <div class="grid2"><label for="asr">Asr<select id="asr"><option value="1" ${S.asr==1?"selected":""}>Majorité (ombre ×1)</option><option value="2" ${S.asr==2?"selected":""}>Hanafite (ombre ×2)</option></select></label>
     <label for="bed">Rappel « avant de dormir » (agenda)<input type="time" id="bed" value="${esc(S.bed)}"></label></div>
-    <p class="src" style="margin:0">Aujourd'hui : Fajr ${hm(T.fajr)} · Lever ${hm(T.sunrise)} · Dhuhr ${hm(T.dhuhr)} · Asr ${hm(T.asr)} · Maghrib ${hm(T.maghrib)}. Compare-les une fois avec ta mosquée et ajuste la méthode si besoin.</p>
+    <p class="src" style="margin:0">${hasPlace()?`Aujourd'hui : Fajr ${hm(T.fajr)} · Lever ${hm(T.sunrise)} · Dhuhr ${hm(T.dhuhr)} · Asr ${hm(T.asr)} · Maghrib ${hm(T.maghrib)}. Compare-les une fois avec ta mosquée et ajuste la méthode si besoin.`:"Choisis ta ville pour voir tes horaires."}</p>
   </div>
   <div class="box"><h3>Début des mois hégiriens</h3>
     <label for="href">Début des mois suivi par ta communauté<select id="href">${Object.entries(HREF).map(([k,v])=>`<option value="${k}" ${S.href===k?"selected":""}>${v}</option>`).join("")}</select></label>
@@ -1707,10 +1729,10 @@ function vReglages(){
     <p class="src" style="margin:0">Aucun organisme français ne publie ses annonces sous une forme que l'appli peut lire. Si ta mosquée annonce un autre jour, utilise la correction. Allah seul sait. والله أعلم</p></div>
   ${notifBox()}
   <div class="box"><h3>Rappels dans l'agenda</h3>
-    <p style="margin:0">Les rappels passent par l'agenda du téléphone : ils sonnent même appli fermée. Chaque fichier couvre les 60 prochains jours pour ${esc(placeName())} ; recrée-les tous les deux mois ou après un changement de ville.</p>
+    <p style="margin:0">Les rappels passent par l'agenda du téléphone : ils sonnent même appli fermée. Chaque fichier couvre les 60 prochains jours pour ${hasPlace()?esc(placeName()):"ta ville"} ; recrée-les tous les deux mois ou après un changement de ville.</p>
     <div class="cards">${Object.entries(ICS_KINDS).map(([k,v])=>`<button class="card" data-ics="${k}"><span class="t">Ajouter : ${esc(v.n)}</span><span class="r">${esc(v.d)}</span></button>`).join("")}</div>
     <p class="src" id="icsmsg" style="margin:0"></p></div>`;
-  const up=()=>{if(city.value){S.city=city.value;S.loc=null;S.autoLoc=false}S.method=method.value;S.asr=+asr.value;S.bed=bed.value||"22:30";save();vReglages()};
+  const up=()=>{if(city.value){S.city=city.value;S.cityOk=1;S.loc=null;S.autoLoc=false}S.method=method.value;S.asr=+asr.value;S.bed=bed.value||"22:30";save();vReglages()};
   const gm=t=>{const m=document.getElementById("geomsg");if(m)m.textContent=t};
   document.getElementById("autoloc").onchange=e=>{S.autoLoc=e.target.checked;save();if(S.autoLoc){LASTAUTO=0;autoLocate()}};
   document.getElementById("geo").onclick=()=>{gm("Localisation…");S.autoLoc=true;locate().then(()=>vReglages()).catch(e=>gm(e.message))};
