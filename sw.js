@@ -3,7 +3,7 @@ const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png",
   "data/journee.json", "data/jeune.json", "data/alimentation.json", "data/nawafil.json", "data/sourates.json", "data/themes.json", "data/versions.json",
   "data/coran_ar.json", "data/coran_hamidullah.json", "data/coran_maash.json", "data/coran_montada.json", "data/hadiths.json", "data/fiqh.json", "data/duas.json", "icons/accueil-288.webp"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
-self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE && x !== "nahar-diag").map(x => caches.delete(x)))).then(() => self.clients.claim())));
 // Réseau d'abord pour la page et les données (les mises à jour s'affichent tout de suite), cache en secours hors ligne
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
@@ -24,10 +24,12 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Nahar", {
+  // Diagnostic : retard entre l'heure prévue et l'arrivée sur ce téléphone (affiché dans Réglages)
+  const diag = d.t ? caches.open("nahar-diag").then(c => c.put("lag", new Response(JSON.stringify({ t: d.t, at: Date.now(), ti: d.title || "" })))).catch(() => {}) : null;
+  e.waitUntil(Promise.all([self.registration.showNotification(d.title || "Nahar", {
     body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, icon: "icons/icon-192.png", badge: "icons/badge-96.png",
     vibrate: [200, 100, 200], data: { url: d.url || "./#chemin" }
-  }));
+  }), diag]));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();

@@ -7,7 +7,7 @@
 // rappels arrivés à échéance (Web Push chiffré, RFC 8291 et 8292).
 //
 // Liaisons : base D1 nommée DB. Déclencheur : cron « * * * * * ».
-// Contrôle : GET /health (état général), POST /status (état d'un abonnement).
+// Contrôle : GET /health (état général, dont le retard réel du dernier envoi : lastLagSec), POST /status (état d'un abonnement).
 // Les clés d'envoi sont créées automatiquement au premier appel.
 
 const SUBJECT = "https://eyoubbouarfa.github.io/nahar/";
@@ -112,12 +112,13 @@ async function run(env) {
     "SELECT e.id, e.sid, e.t, e.title, e.body, e.tag, s.sub FROM events e JOIN subs s ON s.id = e.sid WHERE e.t <= ? ORDER BY e.t LIMIT 300"
   ).bind(now + 20000).all();
   const done = [], gone = new Set(), okS = new Set(), bad = new Map();
+  let lag = null; // retard réel de l'envoi le plus tardif de ce passage (secondes)
   await Promise.all(results.map(async r => {
     done.push(r.id);
     if (r.t < now - LATE_MS || gone.has(r.sid)) return;
     let code = 0;
-    try { code = (await send(env, JSON.parse(r.sub), { title: r.title, body: r.body, tag: r.tag })).status; } catch (e) {}
-    if (code >= 200 && code < 300) okS.add(r.sid);
+    try { code = (await send(env, JSON.parse(r.sub), { title: r.title, body: r.body, tag: r.tag, t: r.t })).status; } catch (e) {}
+    if (code >= 200 && code < 300) { okS.add(r.sid); const l = Math.round((Date.now() - r.t) / 1000); if (lag === null || l > lag) lag = l; }
     else if (code === 404 || code === 410) gone.add(r.sid);
     else bad.set(r.sid, code);
   }));
@@ -127,6 +128,7 @@ async function run(env) {
   for (const [sid, code] of bad) stmts.push(env.DB.prepare("UPDATE subs SET fail=COALESCE(fail,0)+1, code=? WHERE id=?").bind(code, sid));
   if (nOk || nBad) stmts.push(env.DB.prepare("INSERT INTO stats(day, sent, failed) VALUES(?,?,?) ON CONFLICT(day) DO UPDATE SET sent=sent+excluded.sent, failed=failed+excluded.failed").bind(day, nOk, nBad));
   stmts.push(env.DB.prepare("INSERT OR REPLACE INTO conf(k,v) VALUES('lastRun',?)").bind(String(now)));
+  if (lag !== null) stmts.push(env.DB.prepare("INSERT OR REPLACE INTO conf(k,v) VALUES('lastLag',?)").bind(JSON.stringify({ at: now, lag })));
   for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
   for (const sid of gone) await forget(env, sid);
   // abonnements abandonnés : ni rappel ni mise à jour depuis 60 jours
@@ -148,8 +150,9 @@ export default {
         const s = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM subs) subs, (SELECT COUNT(*) FROM subs WHERE fail>=3) broken, (SELECT COUNT(*) FROM events) events, (SELECT COUNT(*) FROM subs WHERE id NOT IN (SELECT DISTINCT sid FROM events)) empty").first();
         const st = await env.DB.prepare("SELECT COALESCE(SUM(sent),0) sent, COALESCE(SUM(failed),0) failed FROM stats WHERE day IN (?,?)").bind(day, yday).first();
         const le = await env.DB.prepare("SELECT v FROM conf WHERE k='lastErr'").first();
+        const lg = await env.DB.prepare("SELECT v FROM conf WHERE k='lastLag'").first(), lgv = lg ? JSON.parse(lg.v) : null;
         const lastRun = lr ? +lr.v : 0, cronOk = now - lastRun < 10 * 60000;
-        return json({ ok: cronOk, version: 3, cronMinutesAgo: lastRun ? Math.round((now - lastRun) / 60000) : null, ...s, sent48h: st.sent, failed48h: st.failed, lastError: le ? le.v : null });
+        return json({ ok: cronOk, version: 4, cronMinutesAgo: lastRun ? Math.round((now - lastRun) / 60000) : null, ...s, sent48h: st.sent, failed48h: st.failed, lastError: le ? le.v : null, lastLagSec: lgv ? lgv.lag : null, lastLagAt: lgv ? lgv.at : null });
       }
       if (req.method !== "POST") return json({ error: "méthode" }, 405);
       const d = await req.json();
