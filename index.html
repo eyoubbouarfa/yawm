@@ -388,6 +388,7 @@ select,input[type=time]{width:100%;max-width:100%;min-width:0;padding:9px 10px;b
 .onb .of button{background:none;border:0;color:#F1D98A;font-size:15px;font-weight:600;padding:10px 4px}
 .onb .of .nx{background:#F1D98A;color:#0A3F2B;border-radius:99px;padding:10px 22px;font-weight:700}
 .onb .dots{display:flex;gap:7px}.onb .dots i{width:8px;height:8px;border-radius:50%;background:rgba(241,217,138,.35)}.onb .dots i.on{background:#F1D98A;width:22px;border-radius:4px}
+.onb .nsteps{list-style:decimal;padding-left:20px;margin:8px 0 0;gap:6px;color:#fff}.onb .nsteps li{display:list-item;font-size:15px}
 .splash{position:fixed;inset:0;z-index:50;background:#0A3F2B;color:#fff;font-family:system-ui,sans-serif;display:grid;place-items:center;padding:32px 28px calc(32px + env(safe-area-inset-bottom));text-align:center;transition:opacity .45s}
 /* Même vert uni que l'écran de lancement du téléphone (background_color du manifeste), avec l'icône au centre comme lui ;
    l'icône glisse ensuite vers sa place (classe show), puis le dégradé et le hadith arrivent en fondu */
@@ -1126,7 +1127,10 @@ let PUSHING=null;
 async function pushSync(force){
   if(PUSHING){await PUSHING.catch(()=>{});if(!force)return}
   PUSHING=(async()=>{try{
-    if(!hasPlace()||!S.notifOn||notifSupport()!=="ok"||Notification.permission!=="granted")return;
+    if(notifSupport()!=="ok"||Notification.permission!=="granted")return;
+    /* Activation demandée, bloquée par le téléphone, puis autorisée dans ses réglages : on reprend tout seul */
+    if(S.notifWant&&!S.notifOn){S.notifOn=true;save()}
+    if(!hasPlace()||!S.notifOn)return;
     const reg=await navigator.serviceWorker.ready;let sub=await ensureSub(reg,force);
     /* Contrôle régulier : le serveur a-t-il bien nos rappels, et ses envois passent-ils ? */
     if(force||Date.now()-(S.stAt||0)>6*3600e3){try{
@@ -1142,37 +1146,71 @@ async function pushSync(force){
   }catch(e){S.pushErr=String(e&&e.message||e);save()}})();
   try{await PUSHING}finally{PUSHING=null}
 }
+const notifBlocked=()=>notifSupport()==="ok"&&Notification.permission==="denied";
+/* Le navigateur ne redemande plus après un refus : seuls les réglages du téléphone débloquent */
+function blockedSteps(){
+  const ua=navigator.userAgent,app=STANDALONE||document.referrer.startsWith("android-app://");
+  const L=/iphone|ipad|ipod/i.test(ua)?["Ouvre les <b>Réglages</b> de l'iPhone, puis <b>Notifications</b>.","Touche <b>Nahar</b> et active <b>Autoriser les notifications</b>.","Reviens dans Nahar."]
+    :!app?["Touche l'icône à gauche de l'adresse du site, en haut.","Ouvre les <b>autorisations</b> et autorise les <b>notifications</b>.","Recharge la page."]
+    :["Sur l'écran d'accueil, reste appuyé sur l'icône de <b>Nahar</b>, puis touche <b>ⓘ</b> (infos sur l'appli).","Touche <b>Notifications</b> et active l'interrupteur du haut.","Ferme Nahar complètement, puis rouvre-la : les rappels reprennent tout seuls."];
+  return `<ol class="nsteps">${L.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+}
+let NBUSY=false,NPERM="Notification" in window?Notification.permission:"";
 async function notifEnable(){
   if(!hasPlace())throw new Error("Indique d'abord ta ville : les rappels suivent tes horaires de prière.");
-  const perm=await Notification.requestPermission();
-  if(perm!=="granted")throw new Error("Notifications refusées. Autorise-les pour Nahar dans les réglages du téléphone.");
-  await ensureSub(await navigator.serviceWorker.ready,true);
-  S.notifOn=true;save();await pushSync(true);
-  if(!S.pushAt)throw new Error("Le serveur de notifications ne répond pas. Réessaie plus tard.");
+  NBUSY=true;S.notifWant=true;save();
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm==="denied")throw new Error("Ton téléphone bloque les notifications de Nahar.");
+    if(perm!=="granted")throw new Error("Autorisation pas encore donnée : recommence, puis touche « Autoriser ».");
+    await ensureSub(await navigator.serviceWorker.ready,true);
+    S.notifOn=true;save();await pushSync(true);
+    if(!S.pushAt)throw new Error("Le serveur de notifications ne répond pas. Réessaie plus tard.");
+  }finally{NBUSY=false;NPERM=Notification.permission}
 }
+/* Retour dans l'appli, ou autorisation changée : on se réabonne si besoin et l'écran suit */
+async function notifResume(){
+  await pushSync();
+  if(!("Notification" in window)||NBUSY||Notification.permission===NPERM)return;
+  NPERM=Notification.permission;
+  notifRefresh();TICKI=0;tickRun();
+  if(document.getElementById("nsheet"))openNotifSheet();
+  const ob=document.getElementById("obon");if(ob&&!ob.hidden&&!ob.disabled&&S.notifWant&&NPERM==="granted")ob.click();
+}
+/* L'attente s'affiche dans le bouton, sans toucher aux textes : rien ne bouge autour */
+function btnBusy(b,t){b.style.minWidth=b.offsetWidth+"px";b.disabled=true;b.textContent=t}
+function btnBack(b,t,label){b.textContent=t;setTimeout(()=>{b.disabled=false;b.textContent=label},2500)}
+const pauseMin=p=>Promise.allSettled([p,new Promise(r=>setTimeout(r,500))]).then(([x])=>{if(x.status==="rejected")throw x.reason;return x.value});
 async function notifDisable(){
-  S.notifOn=false;S.pushKey=null;save();
+  S.notifOn=false;S.notifWant=false;S.pushKey=null;save();
   try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
     if(sub){await pushPost("/unsubscribe",{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}}catch(e){}
 }
-async function notifTest(){const reg=await navigator.serviceWorker.ready,sub=await ensureSub(reg,true);await pushPost("/test",{sub:sub.toJSON()});pushSync(true)}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pushSync()});
+async function notifTest(){
+  if(Notification.permission!=="granted")throw new Error(notifBlocked()?"Ton téléphone bloque les notifications de Nahar.":"Active d'abord les notifications.");
+  const reg=await navigator.serviceWorker.ready,sub=await ensureSub(reg,true);await pushPost("/test",{sub:sub.toJSON()});pushSync(true)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")notifResume()});
+try{navigator.permissions.query({name:"notifications"}).then(p=>{p.onchange=notifResume}).catch(()=>{})}catch(e){}
 function notifBox(){
   const st=notifSupport();if(st==="off")return "";
-  const o=notifOpts(),on=S.notifOn&&st==="ok"&&Notification.permission==="granted";
+  const o=notifOpts(),on=S.notifOn&&st==="ok"&&Notification.permission==="granted",blk=notifBlocked();
   const msg=st==="ios"?"Sur iPhone, ajoute d'abord l'appli à l'écran d'accueil (Partager, puis « Sur l'écran d'accueil »), puis ouvre-la depuis l'icône."
     :st==="no"?"Ce navigateur ne permet pas les notifications. Ouvre l'appli installée sur l'écran d'accueil."
     :on&&!hasPlace()?"Activées, mais aucune ville n'est choisie : indique-la plus haut pour recevoir des rappels à la bonne heure."
     :on?"Activées pour "+esc(placeName())+". Elles arrivent même appli fermée, avec le son de notification du téléphone."+(S.pushAt?` Rappels remis au serveur le ${new Date(S.pushAt).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} (${S.pushN||"?"} rappels)${S.pushNext&&S.pushNext[0]>Date.now()?`, prochain : ${esc(S.pushNext[1])}`:""}.`:" Rappels pas encore remis au serveur : touche Tester puis rouvre l'appli.")+(S.pushSt&&S.pushSt.ok?` Dernier envoi réussi le ${new Date(S.pushSt.ok).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}.`:"")
+    :blk?"<b>Bloquées par ton téléphone.</b> Aucun rappel ne peut arriver. Pour les autoriser :"
     :"Désactivées.";
-  return `<div class="box"><h3>Notifications</h3>
-    <p style="margin:0" id="ntst">${msg}</p>
+  return `<div class="box" id="nbox"><h3>Notifications</h3>
+    <p style="margin:0" id="ntst">${msg}</p>${blk?blockedSteps():""}
     ${st==="ok"?`${Object.entries(NOTIF_KINDS).map(([k,[n,d]])=>`<label style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" data-nk="${k}" ${o[k]?"checked":""} style="margin-top:4px"><span>${n}<span class="src" style="display:block;font-weight:400">${d}</span>${k==="avant"?`<select id="navm" aria-label="Minutes avant la prière" style="margin-top:6px;font-weight:400">${[5,10,15].map(x=>`<option value="${x}" ${(+o.avm||10)===x?"selected":""}>${x} minutes avant</option>`).join("")}</select>`:""}</span></label>`).join("")}
-    <div class="row">${on?`<button class="btn" id="noff">Désactiver</button><button class="btn gold" id="ntest">Tester</button>`:`<button class="btn primary" id="non">Activer les notifications</button>`}</div>`:""}
-    <div id="nhealth" class="src" style="margin:0;display:grid;gap:2px"><span>État du serveur : vérification…</span></div>
+    <div class="row">${on?`<button class="btn" id="noff">Désactiver</button><button class="btn gold" id="ntest">Tester</button>`:`<button class="btn primary" id="non">${blk?"Vérifier":"Activer les notifications"}</button>`}</div><p class="src" id="nerr" role="status" style="margin:0" hidden></p>`:""}
+    <div id="nhealth" class="src" style="margin:0;display:grid;gap:2px">${NHEALTH||"<span>État du serveur : vérification…</span>"}</div>
     <p class="src" style="margin:0">L'appli prépare les rappels des 30 prochains jours et les remet au serveur d'envoi : des heures et des textes, sans ta position. Ils se renouvellent chaque jour à l'ouverture, ou dès qu'un réglage change.</p></div>`;
 }
+/* Seul le cadre Notifications est redessiné, le reste de la page ne bouge pas */
+function notifRefresh(){const b=document.getElementById("nbox");if(b){b.outerHTML=notifBox();bindNotif()}}
 /* État du serveur d'envoi et de tes rappels, visible dans Réglages */
+let NHEALTH="";
 async function notifHealth(){
   const el=document.getElementById("nhealth");if(!el)return;
   const fd=t=>new Date(t).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
@@ -1182,22 +1220,28 @@ async function notifHealth(){
     L.push(`Envois sur 48 h : ${h.sent48h} réussis, ${h.failed48h} en échec · ${h.subs} téléphones abonnés`);
     if(h.lastError)L.push(`Dernière erreur : ${esc(String(h.lastError).slice(0,160))}`);
   }catch(e){L.push("🔴 Serveur injoignable")}
-  try{if(S.notifOn&&"serviceWorker" in navigator){const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
-    if(!sub)L.push("🔴 Ce téléphone n'est plus abonné : touche Désactiver puis Activer.");
+  try{if(notifBlocked())L.push("🔴 Ce téléphone ne reçoit aucun rappel : notifications bloquées, voir les étapes ci-dessus.");
+    else if(S.notifOn&&"serviceWorker" in navigator){const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if(!sub)L.push("🔴 Ce téléphone n'est plus abonné : touche "+(notifActive()?"Tester":"Activer les notifications")+" pour le réabonner.");
     else{const st=await pushPost("/status",{endpoint:sub.endpoint});
       if(!st.known)L.push("🔴 Ce téléphone est inconnu du serveur : rouvre l'appli ou touche Tester.");
       else L.push(`${st.fail>=3?"🔴":"🟢"} Ce téléphone : ${st.events} rappels en attente${st.next?`, prochain ${fd(st.next)}`:""}${st.ok?` · dernier reçu ${fd(st.ok)}`:" · aucun envoi encore enregistré"}`);}}}catch(e){}
-  el.innerHTML=L.map(x=>`<span>${x}</span>`).join("");
+  if(el.isConnected)el.innerHTML=NHEALTH=L.map(x=>`<span>${x}</span>`).join("");
 }
 function bindNotif(){
   notifHealth();
-  const m=t=>{const e=document.getElementById("ntst");if(e)e.textContent=t};
+  const er=t=>{const e=document.getElementById("nerr");if(e){e.textContent=t;e.hidden=!t}};
   $app.querySelectorAll("[data-nk]").forEach(c=>c.onchange=()=>{const o=notifOpts();o[c.dataset.nk]=c.checked;S.notif=o;save();pushSync(true)});
   const avm=document.getElementById("navm");if(avm)avm.onchange=()=>{const o=notifOpts();o.avm=+avm.value;S.notif=o;save();pushSync(true)};
   const on=document.getElementById("non"),off=document.getElementById("noff"),te=document.getElementById("ntest");
-  if(on)on.onclick=()=>{m("Activation…");notifEnable().then(()=>vReglages()).catch(e=>m(e.message))};
-  if(off)off.onclick=()=>{notifDisable().then(()=>vReglages())};
-  if(te)te.onclick=()=>{m("Envoi d'une notification de test…");notifTest().then(()=>m("Notification de test envoyée.")).catch(e=>m(e.message))};
+  if(on)on.onclick=()=>{const was=notifBlocked(),lb=on.textContent;btnBusy(on,was?"Vérification…":"Activation…");
+    pauseMin(notifEnable()).then(notifRefresh).catch(e=>{
+      if(was&&notifBlocked())btnBack(on,"Toujours bloquées",lb);
+      else if(notifBlocked())notifRefresh();
+      else{er(e.message);on.disabled=false;on.textContent=lb}})};
+  if(off)off.onclick=()=>{btnBusy(off,"Désactiver");notifDisable().then(notifRefresh)};
+  if(te)te.onclick=()=>{btnBusy(te,"Envoi…");pauseMin(notifTest()).then(()=>{er("");btnBack(te,"Envoyée","Tester");notifHealth()})
+    .catch(e=>{if(notifBlocked())notifRefresh();else{er(e.message);te.disabled=false;te.textContent="Tester"}})};
 }
 /* ---------- Ruban défilant (bas de chaque onglet) ---------- */
 const TICK_SPEED=55,TICK_PAUSE=1200;let TICKI=0,TICKANIM=null,TICKT=null;
@@ -1211,7 +1255,7 @@ function nextWhite(){
 }
 function tickMsgs(){
   const L=[],fd=d=>d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  if(notifSupport()!=="off"&&!notifActive())L.push({h:`<b>Profite des notifications</b> · les prières à l'heure, les jeûnes du lundi, du jeudi et des jours blancs rappelés la veille au Maghrib · <b>Touche ici pour les activer et faire le test</b>`,a:openNotifSheet});
+  if(notifSupport()!=="off"&&!notifActive())L.push(notifBlocked()?{h:`<b>Tes rappels sont bloqués par le téléphone</b> · <b>Touche ici pour voir comment les autoriser</b>`,a:openNotifSheet}:{h:`<b>Profite des notifications</b> · les prières à l'heure, les jeûnes du lundi, du jeudi et des jours blancs rappelés la veille au Maghrib · <b>Touche ici pour les activer et faire le test</b>`,a:openNotifSheet});
   const w=nextWhite();
   if(w){const when=(w.now?"en ce moment, ":"")+solarRange(w.d,w.first===14?2:3);
     L.push({h:`<b>Jours blancs</b> · ${when} · « Lorsque tu jeûnes trois jours dans le mois, jeûne le treize, le quatorze et le quinze ! » <i>(Ibn Mâjah, bon)</i> · Trois jours par mois valent le jeûne de toute l'année <i>(Sahîh al-Bukhârî n° 1976)</i>`,a:()=>{location.hash="#jeune"}})}
@@ -1234,12 +1278,13 @@ function openNotifSheet(){
   let h=`<h2>Profite des notifications</h2><p>Les prières à l'heure, et la veille au Maghrib les jeûnes du lundi, du jeudi et des jours blancs. Elles arrivent même appli fermée.</p>`;
   if(st==="ios")h+=`<ol class="nsteps"><li>Dans Safari, touche le bouton <b>Partager</b>.</li><li>Choisis <b>« Sur l'écran d'accueil »</b>.</li><li>Ouvre l'appli depuis cette nouvelle icône, puis touche à nouveau ce ruban.</li></ol>`;
   else if(st==="no")h+=`<p>Ce navigateur ne permet pas les notifications. Installe l'appli sur l'écran d'accueil et ouvre-la depuis son icône.</p>`;
+  else if(notifBlocked())h+=`<p><b>Ton téléphone bloque les notifications de Nahar.</b> Pour les autoriser :</p>${blockedSteps()}`;
   else h+=`<ol class="nsteps"><li>Touche <b>Activer</b>.</li><li>Le téléphone demande l'autorisation : touche <b>Autoriser</b>.</li><li>Touche <b>Tester</b> : une notification arrive en quelques secondes.</li></ol>
     <div class="row"><button class="btn primary" id="nsa">${notifActive()?"Activées":"Activer"}</button><button class="btn gold" id="nst">Tester</button></div>
     <p class="src" id="nsm" style="margin:0"></p><p class="src" style="margin:0">Tu choisis les rappels dans Réglages, rubrique Notifications.</p>`;
-  sheet(h);
+  sheet(`<div id="nsheet" style="display:contents">${h}</div>`);
   const m=t=>{const e=document.getElementById("nsm");if(e)e.textContent=t},a=document.getElementById("nsa"),b=document.getElementById("nst");
-  if(a)a.onclick=()=>{if(notifActive()){m("Les notifications sont déjà activées. Touche Tester.");return}m("Activation…");notifEnable().then(()=>{a.textContent="Activées";m("C'est fait. Touche Tester pour vérifier.");TICKI=0;tickRun()}).catch(e=>m(e.message))};
+  if(a)a.onclick=()=>{if(notifActive()){m("Les notifications sont déjà activées. Touche Tester.");return}m("Activation…");notifEnable().then(()=>{a.textContent="Activées";m("C'est fait. Touche Tester pour vérifier.");TICKI=0;tickRun()}).catch(e=>{if(notifBlocked()){openNotifSheet();TICKI=0;tickRun()}else m(e.message)})};
   if(b)b.onclick=()=>{m("Envoi d'une notification de test…");notifTest().then(()=>m("Notification de test envoyée : elle arrive dans quelques secondes.")).catch(e=>m(e.message))};
 }
 (function tickStart(){if(document.querySelector(".splash:not(.out)")||document.hidden){setTimeout(tickStart,300);return}TICKI=0;tickRun()})();
@@ -1274,7 +1319,7 @@ function onboarding(){
     const nx=document.getElementById("obnx"),on=document.getElementById("obon"),m=t=>{const e=document.getElementById("obm");if(e)e.textContent=t};
     nx.onclick=done;
     if(on)on.onclick=()=>{on.disabled=true;m("Activation…");notifEnable().then(()=>{on.hidden=true;m("C'est fait. Premier rappel à la prochaine prière.");document.getElementById("obskip").textContent="";nx.textContent="Commencer";nx.hidden=false})
-      .catch(e=>{on.disabled=false;m(e.message)})}};
+      .catch(e=>{on.disabled=false;m(e.message);if(notifBlocked()){on.textContent="Vérifier";const o=document.getElementById("obm");if(o)o.innerHTML=esc(e.message)+" Pour les autoriser :"+blockedSteps()}})}};
   place();
 }
 if(FIRSTRUN)onboarding();
