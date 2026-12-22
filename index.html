@@ -2,7 +2,7 @@
 <html lang="fr" class="boot">
 <head>
 <style>html.boot{background:#0A3F2B}</style>
-<link rel="preload" href="icons/accueil-288.webp" as="image" type="image/webp" fetchpriority="high">
+<script>if(document.referrer.startsWith("android-app://"))document.documentElement.classList.add("twa",...(screen.height-innerHeight>70?["boutons"]:[]))</script>
 <link rel="preload" href="fonts/arefruqaa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cormorant-italic-600.woff2" as="font" type="font/woff2" crossorigin>
 <meta charset="utf-8">
@@ -78,12 +78,7 @@ h1,h2,h3{font-family:var(--display);font-weight:400;text-wrap:balance;margin:0}
 .wmoons .pc{font-size:11px;opacity:.75}
 .white .wst{font-size:14px}
 .white .wh{font-size:12.5px;opacity:.8;margin-top:-6px}
-.white.dark .wh{margin-top:-2px}
 .white .wn{font-size:12.5px;font-style:italic;color:var(--gold)}
-.white.dark{background:rgba(0,0,0,.18);border-color:rgba(241,217,138,.6);color:#fff;margin-top:8px;padding:8px 10px;gap:4px}
-.white.dark .wt{font-size:15px;color:#F1D98A}
-.white.dark .wn{color:#F1D98A}
-.white.dark .wmoons b{color:#F1D98A}
 .skytabs{display:flex;gap:4px;margin-top:4px}
 .skytabs button{border:1px solid rgba(241,217,138,.45);background:transparent;color:#F1D98A;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600}
 .skytabs button.on{background:#F1D98A;color:#0A3F2B}
@@ -91,6 +86,13 @@ h1,h2,h3{font-family:var(--display);font-weight:400;text-wrap:balance;margin:0}
 .moon{display:flex;gap:12px;align-items:center;font-size:13px;line-height:1.35;margin-top:4px}
 .moon svg{flex:none}
 .moon .ms{font-size:11.5px;opacity:.85}
+.wfold{margin-top:6px;border-top:1px solid rgba(241,217,138,.35);padding-top:4px;font-size:12.5px;line-height:1.35}
+.wfold>summary{font-weight:400;padding:3px 0}
+.wfold>summary b{color:#F1D98A}
+.wrow{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:2px;padding-right:38px;white-space:nowrap}
+.wrow span{display:flex;align-items:center;gap:4px;border-radius:8px;padding:1px 5px 1px 3px;border:1px solid transparent}
+.wrow span.cur{border-color:#F1D98A;color:#F1D98A;font-weight:700}
+.wrow a{color:#F1D98A}
 .times{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:6px}
 .times div{background:rgba(255,255,255,.12);border-radius:7px;padding:4px 1px;text-align:center;font-size:11px;line-height:1.2}
 .times div b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
@@ -387,17 +389,28 @@ select,input[type=time]{width:100%;max-width:100%;min-width:0;padding:9px 10px;b
 .onb .of .nx{background:#F1D98A;color:#0A3F2B;border-radius:99px;padding:10px 22px;font-weight:700}
 .onb .dots{display:flex;gap:7px}.onb .dots i{width:8px;height:8px;border-radius:50%;background:rgba(241,217,138,.35)}.onb .dots i.on{background:#F1D98A;width:22px;border-radius:4px}
 .splash{position:fixed;inset:0;z-index:50;background:#0A3F2B;color:#fff;font-family:system-ui,sans-serif;display:grid;place-items:center;padding:32px 28px calc(32px + env(safe-area-inset-bottom));text-align:center;transition:opacity .45s}
-/* Même vert uni que l'écran de lancement du téléphone (background_color du manifeste), puis dégradé et hadith en fondu une fois tout chargé */
+/* Même vert uni que l'écran de lancement du téléphone (background_color du manifeste), avec l'icône au centre comme lui ;
+   l'icône glisse ensuite vers sa place (classe show), puis le dégradé et le hadith arrivent en fondu */
 .splash::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 30%,#16845A,#062A1C)}
-.splash::before,.splash .in{opacity:0;transition:opacity .4s ease-out}
-.splash.show::before,.splash.show .in{opacity:1}
+.splash::before{opacity:0;transition:opacity .9s ease-in-out}
+.splash .in>:not(.slot){opacity:0;transition:opacity .6s ease-out .5s}
+.splash.show::before,.splash.show .in>:not(.slot){opacity:1}
+.splash.show .in>.sref{opacity:.8}
 .splash.out{opacity:0;pointer-events:none}
 .splash .in{position:relative;display:grid;gap:16px;max-width:520px}
-.splash img{height:96px;width:96px;justify-self:center;border-radius:22px;box-shadow:0 6px 24px rgba(0,0,0,.35),0 0 0 1px rgba(241,217,138,.35)}
+.splash .slot{position:relative;height:96px;width:96px;justify-self:center}
+/* --l : taille de l'icône sur l'écran de lancement (300 dans l'appli Google Play, 192 ailleurs) */
+.splash{--l:192px;--dy:0px;--r:23%}.twa .splash{--l:300px;--r:0%}
+.twa.boutons .splash{--dy:6px} /* barre à 3 boutons : le centre de l'écran est un peu plus bas que celui de la page */
+.splash .slogo{position:absolute;z-index:1;left:calc(50% - var(--l)/2);top:calc(50% - var(--l)/2 + var(--dy));width:var(--l);height:var(--l);border-radius:var(--r);transition:transform .9s cubic-bezier(.45,0,.2,1),border-radius .9s}
+.splash.show .slogo{border-radius:23%}
+.splash .slot .slogo{position:static;display:block;width:96px;height:96px;transform:none!important;transition:none}
+.splash .slot::before{content:"";position:absolute;inset:0;border-radius:23%;box-shadow:0 6px 24px rgba(0,0,0,.35),0 0 0 1px rgba(241,217,138,.35);opacity:0;transition:opacity .4s}
+.splash .slot.on::before{opacity:1}
 .splash .sar{font-family:"Ruqaa Accueil",var(--arabic);font-size:28px;line-height:1.85;direction:rtl;color:#F1D98A}
 .splash .sfr{font-family:"Cormorant Accueil",var(--display);font-style:italic;font-weight:600;font-size:28px;line-height:1.3;text-wrap:balance}
 .splash .sfr.long{font-size:23px}
-.splash .sref{font-size:13px;opacity:.8}
+.splash .sref{font-size:13px}
 .splash .sbar{height:3px;background:rgba(241,217,138,.25);border-radius:2px;overflow:hidden;width:120px;justify-self:center}
 .splash .sbar i{display:block;height:100%;width:0;background:#F1D98A}
 .splash.go .sbar i{animation:sb 3s linear forwards}
@@ -412,9 +425,11 @@ select,input[type=time]{width:100%;max-width:100%;min-width:0;padding:9px 10px;b
 @keyframes ripple{from{transform:scale(.5);opacity:.9}to{transform:scale(1.5);opacity:0}}
 @keyframes press{0%,100%{transform:scale(1);opacity:.95}20%{transform:scale(.7);opacity:1}}
 @keyframes tapin{to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.splash .tap,.splash .tap .ring::before,.splash .tap .ring::after,.splash .tap .ring i{animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.splash .tap .ring::before,.splash .tap .ring::after,.splash .tap .ring i{animation:none;opacity:1}}
 
-@media (prefers-reduced-motion:reduce){.splash,.splash::before,.splash .in,.splash .sbar i{transition:none;animation:none}}
+@media (prefers-reduced-motion:reduce){.splash,.splash .sbar i{transition:none;animation:none}
+  /* Sans mouvement : l'icône s'efface au centre puis réapparaît à sa place, en fondu */
+  .splash .slogo{transition:opacity .3s}.splash .slogo.eff{opacity:0}.splash .slot .slogo{transition:opacity .4s}}
 details summary{cursor:pointer;font-weight:600}
 @media (prefers-reduced-motion:reduce){.sh .chev{transition:none}}
 @media (max-width:360px){.times div{font-size:10px}.times div b{font-size:13px}nav.bar a{font-size:10px}}
@@ -426,8 +441,8 @@ details summary{cursor:pointer;font-weight:600}
 .bfocus{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px;padding-right:44px}
 .bfocus h1{font-size:24px;line-height:1.1;margin:0}
 .bfocus h1 small{font-family:var(--body);font-size:15px;font-weight:600;color:#F1D98A}
-.bfocus .bnext{font-size:12.5px;opacity:.7}
-.band.cmp .skytabs{position:absolute;right:16px;top:44px;margin:0}
+.bfocus .bnext{font-size:12.5px;opacity:.85;flex-basis:100%;min-height:20px}
+.band.cmp .skytabs{position:absolute;right:16px;top:53px;margin:0}
 .band.cmp .skytabs button{font-size:10.5px;padding:1px 7px}
 .band.cmp .skywrap svg{max-height:118px;margin:0 auto}
 .band.cmp .btog{position:absolute;right:12px;bottom:4px;margin:0;padding:0 9px;font-size:10px;line-height:15px}
@@ -503,7 +518,7 @@ details summary{cursor:pointer;font-weight:600}
   <a href="#hadiths" data-v="hadiths"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>Hadiths</a>
 </nav>
 <div id="dlg"></div>
-<div class="splash" id="splash" role="dialog" aria-label="Hadith du moment"><div class="in" id="splashIn"></div></div>
+<div class="splash" id="splash" role="dialog" aria-label="Hadith du moment"><img class="slogo" id="slogo" alt="" src="data:image/webp;base64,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"><div class="in" id="splashIn"></div></div>
 <script>
 "use strict";
 /* ---------- Réglages ---------- */
@@ -736,7 +751,7 @@ function vChemin(){
   /* En vedette : la prière entrée il y a moins de 30 min, sinon la suivante */
   const c0=st[D.cur],rec=!!(c0&&c0.p&&now-c0.s<GRACE_MS);
   const cdn=NP?`<span data-cd="${NP[1].getTime()}">${until(NP[1])}</span>`:"";
-  const focus=rec?`<h1>${esc(c0.n)} <small>depuis <span data-since="${c0.s.getTime()}">${since(c0.s)}</span></small></h1>${NP?`<span class="meta bnext">Puis ${esc(NP[0])} à ${hm(NP[1])} · dans ${cdn}</span>`:""}`
+  const focus=rec?`<h1>${esc(c0.n)} <small>depuis <span data-since="${c0.s.getTime()}">${since(c0.s)}</span></small></h1>${NP?`<span class="meta bnext">Puis ${esc(NP[0])} à ${hm(NP[1])}</span>`:""}`
     :(NP?`<h1>${esc(NP[0])} <small>dans ${cdn}</small></h1><span class="meta bnext">à ${hm(NP[1])}</span>`:"");
   const focusMini=rec?`${esc(c0.n)} · depuis <span data-since="${c0.s.getTime()}">${since(c0.s)}</span>`:(NP?`${esc(NP[0])} · dans ${cdn}`:"");
   let h=`<header class="band stick ${bOpen?"cmp":"closed"}">${GEAR}<img class="bm" src="img/minaret.svg" alt="">
@@ -746,6 +761,7 @@ function vChemin(){
     :`<div class="brow"><span class="bmini">${focusMini}</span><button class="btog" id="btog" aria-expanded="false" aria-label="Déplier le bandeau">Soleil, lune ▾</button></div>`}
     ${sky==="times"?`<div class="times">${tl.map(([n,t,k])=>`<div class="${k===nextCell?"next":""}">${n}<b>${hm(k===nextCell&&NP?NP[1]:t)}</b>${k===nextCell&&NP?`<i data-cd="${NP[1].getTime()}">${until(NP[1])}</i>`:""}</div>`).join("")}</div>`
       :(sky==="sun"?`<div class="skywrap" data-mini="${bOpen?0:1}">${bOpen?sunSVG(now,NP,1):sunMini(now,NP)}</div>`:moonPanel(now))}
+    ${whiteFold(now,bOpen&&sky==="moon")}
     ${bOpen?`<button class="btog" id="btog" aria-expanded="true" aria-label="Replier le bandeau">▴</button>`:""}</header>`;
   if(D.friday){
     const fr=J.filter(x=>x.step==="vendredi");
@@ -784,6 +800,7 @@ function vChemin(){
   $app.innerHTML=h;
   bindCards($app);
   $app.querySelectorAll("[data-sky]").forEach(e=>e.onclick=()=>{S.sky=e.dataset.sky;save();vChemin()});
+  const wf=$app.querySelector(".wfold");if(wf)wf.ontoggle=()=>{if(wf.open!==(wf.dataset.o==="1")){wf.dataset.o=wf.open?"1":"0";S.wfold={key:wf.dataset.k,open:wf.open};save()}};
   document.getElementById("btog").onclick=()=>{S.bandOpen=!S.bandOpen;save();vChemin()};
   $app.querySelectorAll(".sh[aria-expanded]").forEach(b=>b.onclick=()=>{const s=b.parentElement,k=s.id.slice(3);s.classList.toggle("open");s.classList.contains("open")?OPEN.add(k):OPEN.delete(k);b.setAttribute("aria-expanded",s.classList.contains("open"));placeFill()});
   LASTCUR=cur.k;
@@ -992,10 +1009,8 @@ function moonSVG(f,r=34){
 }
 function moonPanel(now){
   const m=moonInfo(now),h=hijri(now),dd=d=>d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
-  return `<div class="moon">${moonSVG(m.f)}<div><b>${m.name}</b> · éclairée à ${Math.round(m.ill*100)} %<br>
-    ${h?`${h.d} ${HMONTHS[h.m-1]} ${h.y}`:""} · âge ${m.age.toFixed(1)} jours<br>
-    <span class="ms">Pleine lune ${dd(m.nextFull)} · nouvelle lune ${dd(m.nextNew)}</span><br>
-    <span class="ms">Mois : ${esc(hijriStatus())} Allah seul sait. والله أعلم</span></div></div>${whiteBlock(now,true)}`;
+  return `<div class="moon">${moonSVG(m.f,17)}<div><b>${m.name}</b> · ${Math.round(m.ill*100)} %${h?` · ${h.d} ${HMONTHS[h.m-1]}`:""}<br>
+    <span class="ms">Pleine lune ${dd(m.nextFull)} · nouvelle lune ${dd(m.nextNew)}</span></div></div>`;
 }
 
 /* ---------- Jours blancs ---------- */
@@ -1024,16 +1039,30 @@ function keyDayWarn(now){
   return out.map(([d,n,h])=>{const ok=hConfirmed(h),dd=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
     return `<div class="white" style="border-color:${ok?"var(--gold)":"#C86A2B"}"><div class="wt">${esc(n)} : ${dd}</div><div class="wst">${ok?`Date annoncée par ${esc(HREF[S.href])}.`:`Selon le calcul (${esc(HREF[S.href])}). <b>Date à confirmer auprès de ta mosquée</b> : aucun rappel de jeûne n'est envoyé autour de ce jour tant qu'elle n'est pas annoncée.`}</div></div>`}).join("");
 }
-function whiteBlock(now,onDark){
+function whiteBlock(now){
   const W=whiteDays(now);if(!W)return "";
   const {days,T,h}=W;let status;
   const idx=days.findIndex((d,k)=>now>=T[k].fajr&&now<T[k].maghrib);
   if(now<T[0].fajr)status=`Début du jeûne dans <b data-cd="${T[0].fajr.getTime()}">${until(T[0].fajr)}</b>, au Fajr du ${days[0].toLocaleDateString("fr-FR",{weekday:"long",day:"numeric"})} (${hm(T[0].fajr)})`;
   else if(idx>=0)status=`Jour blanc ${idx+1} sur 3 en cours · rupture au Maghrib dans <b data-cd="${T[idx].maghrib.getTime()}">${until(T[idx].maghrib)}</b> (${hm(T[idx].maghrib)})`;
   else{const k=days.findIndex((d,j)=>now<T[j].fajr);status=`Jour blanc ${k+1} sur 3 : jeûne dans <b data-cd="${T[k].fajr.getTime()}">${until(T[k].fajr)}</b>, au Fajr (${hm(T[k].fajr)})`}
-  return `<div class="white ${onDark?"dark":""}"><div class="wt">Jours blancs · ${solarRange(days[0],3)}</div><div class="wh">(13, 14 et 15 ${HMONTHS[h.m-1]})</div>
+  return `<div class="white"><div class="wt">Jours blancs · ${solarRange(days[0],3)}</div><div class="wh">(13, 14 et 15 ${HMONTHS[h.m-1]})</div>
     <div class="wmoons">${days.map((d,k)=>{const mi=moonInfo(new Date(d.getTime()+21*3600e3));return `<div class="${k===idx?"cur":""}">${moonSVG(mi.f,20)}<b>${d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})}</b><span>(${13+k})</span><span class="pc">lune à ${Math.round(mi.ill*100)} %</span></div>`}).join("")}</div>
     <div class="wst">${status}</div><div class="wn">La récompense d'une année de jeûne est promise pour les trois jours accomplis. Allah seul sait. والله أعلم</div></div>`;
+}
+/* Volet compact du bandeau. De la veille au Maghrib jusqu'au Maghrib du 3e jour : visible et déplié quel que soit l'onglet.
+   Hors période : une ligne repliée, seulement dans l'onglet Lune (moon). Le choix manuel (S.wfold) vaut pour la période en cours. */
+function whiteFold(now,moon){
+  const W=whiteDays(now);if(!W)return "";
+  const s=W.h.m===12?1:0,days=W.days.slice(s),T=W.T.slice(s),N=days.length; /* 13 Dhul-Hijja : jour de tachrîq, pas de jeûne */
+  const [la,ln]=LL(),d0=days[0],eve=prayerTimes(new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-1),la,ln,METHODS[S.method],S.asr).maghrib;
+  const on=now>=eve;if(!on&&!moon)return "";
+  const key=d0.toDateString()+(on?"-on":"-off"),open=S.wfold&&S.wfold.key===key?S.wfold.open:on;
+  const idx=days.findIndex((d,k)=>now>=T[k].fajr&&now<T[k].maghrib),nx=T.findIndex(t=>now<t.fajr);
+  const cd=t=>`<b data-cd="${t.getTime()}">${until(t)}</b>`;
+  const status=idx>=0?`${idx+1}/${N} · rupture dans ${cd(T[idx].maghrib)}`:`${nx+1}/${N} · Fajr dans ${cd(T[nx].fajr)}`;
+  return `<details class="wfold" data-k="${key}" data-o="${open?1:0}" ${open?"open":""}><summary><b>Jours blancs</b> ${on?status:"· "+solarRange(d0,N)}</summary>
+    <div class="wrow">${days.map((d,k)=>`<span class="${k===idx?"cur":""}">${moonSVG(moonInfo(new Date(d.getTime()+21*3600e3)).f,6)}${d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric"})}</span>`).join("")}<a href="#jeune">Détails</a></div></details>`;
 }
 /* ---------- Notifications (Web Push via le serveur Nahar) ---------- */
 const PUSH_URL="https://yawm-notifs.reflexions-sami.workers.dev";/* adresse du serveur Cloudflare, ex. https://yawm-notifs.xxx.workers.dev */
@@ -1391,7 +1420,7 @@ async function vJeune(){
   if(JSEG==="jeuner"){
     const days=[];for(let i=0;i<45&&days.length<12;i++){const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()+i),t=fastTags(d);if(t.tags.length)days.push([d,t])}
     h+=keyDayWarn(today);
-    h+=whiteBlock(today,false);
+    h+=whiteBlock(today);
     h+=`<div class="box"><h3>Prochains jours de jeûne</h3><div class="cards">${days.map(([d,t])=>`<div class="fday ${t.no?"no":""}"><span class="d">${d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})}</span><span><b>${esc(t.tags.join(" · "))}</b><br><span class="h">${t.h?t.h.d+" "+HMONTHS[t.h.m-1]:""}</span></span></div>`).join("")}</div>
       <p class="src" style="margin:0">Mois : ${esc(hijriStatus())} Référence : ${esc(HREF[S.href])}. Ta mosquée peut annoncer un jour d'écart : choisis ta référence dans les Réglages. Allah seul sait. والله أعلم</p></div>`;
     JE.forEach((sec,si)=>{h+=`<div class="box"><h3>${esc(sec.t)}</h3><p style="margin:0">${esc(sec.intro)}</p><div class="cards">${listCards(sec.items,"je"+si)}</div></div>`});
@@ -1769,7 +1798,7 @@ const ACCUEIL=[{"id":5348,"fr":"Ne méprise rien du bien, ne serait-ce que de re
   seen.push(ACCUEIL[i].id);seen=seen.slice(-Math.floor(ACCUEIL.length/2));
   try{localStorage.setItem("mq-seen-hadiths",JSON.stringify(seen))}catch(e){}
   const h=ACCUEIL[i],c=s=>String(s||"").replace(/[\[\]]/g,"").replace(/\s*"\s*$/,"");
-  inn.innerHTML=`<img src="icons/accueil-288.webp" alt=""><div class="sar">${esc(h.ar)}</div><div class="sfr ${c(h.fr).length>120?"long":""}">« ${esc(c(h.fr))} »</div><div class="sref">${esc(c(h.ref))} · ${esc(c(h.g))} · HadeethEnc n° ${h.id}</div><div class="sbar"><i></i></div>`;
+  inn.innerHTML=`<div class="slot"></div><div class="sar">${esc(h.ar)}</div><div class="sfr ${c(h.fr).length>120?"long":""}">« ${esc(c(h.fr))} »</div><div class="sref">${esc(c(h.ref))} · ${esc(c(h.g))} · HadeethEnc n° ${h.id}</div><div class="sbar"><i></i></div>`;
   el.insertAdjacentHTML("beforeend",`<div class="tap" aria-hidden="true"><span class="ring"><i></i></span>Passer</div>`);
   const hide=()=>{if(el.classList.contains("out"))return;el.classList.add("out");document.documentElement.classList.remove("boot");setTimeout(installBanner,1800);USERMOVED=false;centerNow(true);setTimeout(()=>el.remove(),500)};
   let canSkip=false;el.onclick=()=>{if(canSkip)hide()};
@@ -1777,10 +1806,20 @@ const ACCUEIL=[{"id":5348,"fr":"Ne méprise rien du bien, ne serait-ce que de re
   let started=false;
   const start=()=>{if(started||document.visibilityState!=="visible")return;started=true;
     requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.add("go");setTimeout(()=>{canSkip=true;el.classList.add("done")},3000)}))};
-  const ready=()=>{el.classList.add("show");start();document.addEventListener("visibilitychange",start)};
-  // Logo et polices prêts avant d'afficher : rien n'apparaît en retard ni ne bouge
-  const logo=inn.querySelector("img"),prets=[logo.decode?logo.decode().catch(()=>{}):0,...(document.fonts?[document.fonts.load('28px "Ruqaa Accueil"',"ا"),document.fonts.load('italic 600 28px "Cormorant Accueil"')].map(p=>p.catch(()=>{})):[])];
-  Promise.race([Promise.all(prets),new Promise(r=>setTimeout(r,1500))]).then(ready);
+  const logo=document.getElementById("slogo"),slot=inn.querySelector(".slot"),calme=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const pose=()=>{slot.appendChild(logo);slot.classList.add("on");start();document.addEventListener("visibilitychange",start)};
+  // L'icône part du centre, là où le téléphone vient de la montrer, et glisse jusqu'à sa place au-dessus du hadith
+  const glisse=()=>{
+    if(calme){logo.classList.add("eff");el.classList.add("show");setTimeout(()=>{pose();logo.getBoundingClientRect();logo.classList.remove("eff")},320);return}
+    const a=logo.getBoundingClientRect(),b=slot.getBoundingClientRect();
+    logo.style.transform=`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(${b.width/a.width})`;
+    el.classList.add("show");setTimeout(pose,950)};
+  // Un temps immobile, page visible : l'écran de lancement du téléphone s'efface pendant ce temps
+  let parti=false;const ready=()=>{if(parti||document.visibilityState!=="visible")return;parti=true;setTimeout(glisse,450)};
+  document.addEventListener("visibilitychange",()=>{if(pret)ready()});let pret=false;
+  // Icône et polices prêtes avant d'afficher : rien n'apparaît en retard ni ne bouge
+  const prets=[logo.decode?logo.decode().catch(()=>{}):0,...(document.fonts?[document.fonts.load('28px "Ruqaa Accueil"',"ا"),document.fonts.load('italic 600 28px "Cormorant Accueil"')].map(p=>p.catch(()=>{})):[])];
+  Promise.race([Promise.all(prets),new Promise(r=>setTimeout(r,1500))]).then(()=>{pret=true;ready()});
 })();
 try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 load("journee").then(d=>{J=d;route();syncHijri();syncOfficial();setInterval(()=>syncOfficial(),6*3600e3);autoLocate();setInterval(()=>syncHijri(),6*3600e3)}).catch(()=>{$app.innerHTML='<p class="loading">Les données n\'ont pas pu être chargées. Recharge la page.</p>'});
