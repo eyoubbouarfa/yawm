@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="boot">
 <head>
+<style>html.boot{background:#0A3F2B}</style>
+<link rel="preload" href="icons/accueil-288.webp" as="image" type="image/webp" fetchpriority="high">
 <link rel="preload" href="fonts/arefruqaa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cormorant-italic-600.woff2" as="font" type="font/woff2" crossorigin>
 <meta charset="utf-8">
@@ -17,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Marcellus&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Marcellus&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* Une colonne (max 680px), barre d'onglets fixe en bas. Vert profond et doré léger.
    Onglet Chemine : chronologie verticale du Maghrib au Maghrib, étapes dépliables, repère « Maintenant ». */
@@ -370,6 +372,16 @@ select,input[type=time]{width:100%;max-width:100%;min-width:0;padding:9px 10px;b
 .onb li b{color:#F1D98A}
 .onb li i{font-style:normal;color:#F1D98A;font-size:18px}
 .onb .om{font-size:14px;min-height:20px;color:#F1D98A}
+.onb .ol{margin:0;font-size:16px;line-height:1.45}
+.onb .on{font-size:44px}.onb .on b{color:#F1D98A;font-weight:inherit}
+.onb .src{color:#F1D98A;font-size:14px}
+.onb .search{color:#17231D;background:#fff;font-size:16px}
+.onb .ob form .btn{padding:11px 14px;font-size:15px}
+.onb .ob .btn.primary{background:#F1D98A;color:#0A3F2B;border-color:#F1D98A}
+.onb{grid-template-rows:minmax(0,1fr) auto}.onb .os{max-height:100%;overflow:auto}
+.onb .cards{max-height:34vh;overflow:auto}
+.onb .ob .card{background:#fff;color:#17231D;border:0;padding:11px 13px;font-size:15px;font-weight:400}
+.onb [hidden]{display:none}
 .onb .ob{display:grid;gap:10px}
 .onb .ob button{border-radius:12px;padding:13px 14px;font-size:16px;font-weight:700;border:1px solid rgba(241,217,138,.6);background:rgba(0,0,0,.18);color:#fff}
 .onb .ob button.pr{background:#F1D98A;color:#0A3F2B;border-color:#F1D98A}
@@ -377,9 +389,13 @@ select,input[type=time]{width:100%;max-width:100%;min-width:0;padding:9px 10px;b
 .onb .of button{background:none;border:0;color:#F1D98A;font-size:15px;font-weight:600;padding:10px 4px}
 .onb .of .nx{background:#F1D98A;color:#0A3F2B;border-radius:99px;padding:10px 22px;font-weight:700}
 .onb .dots{display:flex;gap:7px}.onb .dots i{width:8px;height:8px;border-radius:50%;background:rgba(241,217,138,.35)}.onb .dots i.on{background:#F1D98A;width:22px;border-radius:4px}
-.splash{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 50% 30%,#16845A,#062A1C);color:#fff;display:grid;place-items:center;padding:32px 28px calc(32px + env(safe-area-inset-bottom));text-align:center;transition:opacity .45s}
+.splash{position:fixed;inset:0;z-index:50;background:#0A3F2B;color:#fff;font-family:system-ui,sans-serif;display:grid;place-items:center;padding:32px 28px calc(32px + env(safe-area-inset-bottom));text-align:center;transition:opacity .45s}
+/* Même vert uni que l'écran de lancement du téléphone (background_color du manifeste), puis dégradé et hadith en fondu une fois tout chargé */
+.splash::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 30%,#16845A,#062A1C)}
+.splash::before,.splash .in{opacity:0;transition:opacity .4s ease-out}
+.splash.show::before,.splash.show .in{opacity:1}
 .splash.out{opacity:0;pointer-events:none}
-.splash .in{display:grid;gap:16px;max-width:520px}
+.splash .in{position:relative;display:grid;gap:16px;max-width:520px}
 .splash img{height:96px;width:96px;justify-self:center;border-radius:22px;box-shadow:0 6px 24px rgba(0,0,0,.35),0 0 0 1px rgba(241,217,138,.35)}
 .splash .sar{font-family:"Ruqaa Accueil",var(--arabic);font-size:28px;line-height:1.85;direction:rtl;color:#F1D98A}
 .splash .sfr{font-family:"Cormorant Accueil",var(--display);font-style:italic;font-weight:600;font-size:28px;line-height:1.3;text-wrap:balance}
@@ -401,7 +417,7 @@ select,input[type=time]{width:100%;max-width:100%;min-width:0;padding:9px 10px;b
 @keyframes tapin{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.splash .tap,.splash .tap .ring::before,.splash .tap .ring::after,.splash .tap .ring i{animation:none;opacity:1}}
 
-@media (prefers-reduced-motion:reduce){.splash,.splash .sbar i{transition:none;animation:none}}
+@media (prefers-reduced-motion:reduce){.splash,.splash::before,.splash .in,.splash .sbar i{transition:none;animation:none}}
 details summary{cursor:pointer;font-weight:600}
 @media (prefers-reduced-motion:reduce){.sh .chev{transition:none}}
 @media (max-width:360px){.times div{font-size:10px}.times div b{font-size:13px}nav.bar a{font-size:10px}}
@@ -509,6 +525,8 @@ function save(){try{localStorage.setItem("mq-settings",JSON.stringify(S))}catch(
 /* ---------- Position ---------- */
 function LL(){return S.loc&&isFinite(S.loc.lat)?[S.loc.lat,S.loc.lng]:(CITIES[S.city]||CITIES["Clermont-Ferrand"])}
 function placeName(){return S.loc&&S.loc.name?S.loc.name:S.city}
+/* Clermont-Ferrand n'est qu'une valeur de départ : sans position ni ville choisie, aucun horaire n'est affiché ni envoyé */
+function hasPlace(){return !!(S.loc&&isFinite(S.loc.lat))||!!S.cityOk||S.city!=="Clermont-Ferrand"}
 function locate(){return new Promise((res,rej)=>{
   if(!navigator.geolocation)return rej(new Error("Ce téléphone ne permet pas la localisation ici."));
   navigator.geolocation.getCurrentPosition(async pos=>{
@@ -525,19 +543,32 @@ function toast(html){
 }
 let LASTAUTO=0;
 function autoLocate(){
-  if(S.autoLoc===false||!navigator.geolocation||Date.now()-LASTAUTO<20*60000)return;LASTAUTO=Date.now();
+  if(!hasPlace()||S.autoLoc===false||!navigator.geolocation||Date.now()-LASTAUTO<20*60000)return;LASTAUTO=Date.now();
   navigator.geolocation.getCurrentPosition(async pos=>{
     const np={lat:+pos.coords.latitude.toFixed(4),lng:+pos.coords.longitude.toFixed(4)};
-    const had=S.loc&&isFinite(S.loc.lat),prevName=placeName();
+    const had=S.loc&&isFinite(S.loc.lat);
     if(had&&distKm(S.loc,np)<8)return;
     let name="Ma position";
     try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${np.lat}&longitude=${np.lng}&localityLanguage=fr`);const j=await r.json();name=j.city||j.locality||j.principalSubdivision||name}catch(e){}
     S.loc={name,lat:np.lat,lng:np.lng,src:"auto"};save();
-    toast(had||prevName!==name?`<b>Tu t'es déplacé : ${esc(name)}.</b><br>Les horaires de prière sont mis à jour.`:`<b>Localisation : ${esc(name)}.</b><br>Horaires calculés pour ta position.`);
+    toast(had?`<b>Tu t'es déplacé : ${esc(name)}.</b><br>Les horaires de prière sont mis à jour.`:`<b>Localisation : ${esc(name)}.</b><br>Horaires calculés pour ta position.`);
     if(["chemin","reglages","jeune"].includes(view)&&!$dlg.innerHTML)route();
   },err=>{if(err.code===1&&!S.locDeniedShown){S.locDeniedShown=1;save();toast(`Localisation non autorisée : horaires pour <b>${esc(placeName())}</b>.<br>Modifiable dans les Réglages.`)}},{enableHighAccuracy:false,timeout:15000,maximumAge:600000});
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")autoLocate()});
+/* Demande du lieu : position, ou recherche de ville ; sans internet, liste des grandes villes */
+function placeAsk(root,done){
+  root.innerHTML=`<button class="btn primary" type="button" data-pgeo>Utiliser ma position</button>
+    <form class="row" data-pform style="flex-wrap:nowrap"><input class="search" type="text" placeholder="Ou écris ta ville" aria-label="Chercher une ville" autocomplete="off"><button class="btn" type="submit">Chercher</button></form>
+    <p class="src" data-pmsg role="status" style="margin:0">Ta position sert à calculer tes horaires et à trouver le nom de ta ville.</p><div class="cards" data-pres></div>`;
+  const $=q=>root.querySelector(q),m=t=>{const e=$("[data-pmsg]");if(e)e.textContent=t};
+  const list=(L,pick)=>{const b=$("[data-pres]");if(!b)return;b.innerHTML=L.map((x,i)=>`<button class="card" type="button" data-pi="${i}"><span class="t">${esc(x.name)}</span>${x.detail?`<span class="r">${esc(x.detail)}</span>`:""}</button>`).join("");
+    b.querySelectorAll("[data-pi]").forEach(e=>e.onclick=()=>{pick(L[+e.dataset.pi]);save();done()})};
+  $("[data-pgeo]").onclick=()=>{m("Localisation…");locate().then(()=>{S.autoLoc=true;save();if(root.isConnected)done()}).catch(e=>m(e.message==="Ce téléphone ne permet pas la localisation ici."?e.message:"Position indisponible. Écris ta ville juste au-dessus."))};
+  $("[data-pform]").onsubmit=async e=>{e.preventDefault();const q=$("input").value.trim();if(!q)return;m("Recherche…");
+    try{const L=await searchCity(q);m(L.length?"Touche ta ville.":"Aucune ville trouvée. Vérifie l'orthographe.");list(L,x=>{S.loc={name:x.name,lat:x.lat,lng:x.lng,src:"search"};S.autoLoc=false})}
+    catch(err){m("La recherche a besoin d'internet. En attendant, choisis une grande ville proche.");list(Object.keys(CITIES).map(name=>({name})),x=>{S.city=x.name;S.cityOk=1;S.loc=null;S.autoLoc=false})}};
+}
 async function searchCity(q){
   const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=fr&format=json`);
   const j=await r.json();return (j.results||[]).map(x=>({name:x.name,detail:[x.admin1,x.country].filter(Boolean).join(", "),lat:+x.latitude.toFixed(4),lng:+x.longitude.toFixed(4)}));
@@ -694,6 +725,9 @@ function card(x,mini){
 }
 function bindCards(root){root.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>openItem(J[+b.dataset.j]))}
 function vChemin(){
+  if(!hasPlace()){
+    $app.innerHTML=`<header class="band">${GEAR}<img class="bm" src="img/minaret.svg" alt=""><h1>Où pries-tu ?</h1><span class="meta">Les heures de prière dépendent de ta ville.</span></header><div class="box" id="askplace"></div>`;
+    placeAsk(document.getElementById("askplace"),()=>{SCROLLNEXT=true;route()});return}
   const now=new Date(),D=islamicDay(now),st=D.steps,cur=st[D.cur],next=st[D.cur+1];
   document.documentElement.style.setProperty("--phase",PHASE[cur.k]);
   const dateStr=now.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"}).replace(/^./,c=>c.toUpperCase()).replace(/\.$/,"");
@@ -769,7 +803,7 @@ let USERMOVED=false,HIDDENAT=0;
 function centerNow(force){if(view!=="chemin"||(USERMOVED&&!force))return;const n=FOCUSGRACE?document.querySelector(".tl .step.lvl0"):document.getElementById("now");if(!n)return;
   requestAnimationFrame(()=>{const a=n.getBoundingClientRect(),bd=document.querySelector(".band.stick"),y=window.scrollY+a.top-(bd?bd.offsetHeight:0)-44;window.scrollTo({top:Math.max(0,y)})})}
 ["touchstart","wheel","keydown"].forEach(ev=>addEventListener(ev,()=>{if(!document.querySelector(".splash"))USERMOVED=true},{passive:true}));
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")HIDDENAT=Date.now();else{if(HIDDENAT&&Date.now()-HIDDENAT>1800000)gcStart();if(HIDDENAT&&Date.now()-HIDDENAT>30000&&view==="chemin"){USERMOVED=false;route();}}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")HIDDENAT=Date.now();else{if(HIDDENAT&&Date.now()-HIDDENAT>1800000)gcStart();if(HIDDENAT&&Date.now()-HIDDENAT>30000&&view==="chemin"&&hasPlace()){USERMOVED=false;route();}}});
 let SCROLLNEXT=true;
 const OPEN=new Set();let LASTCUR=null,LASTNP=undefined,NOWNP=null,FOCUSGRACE=false;
 const GRACE_MS=30*60000;
@@ -778,7 +812,7 @@ function placeFill(){const n=document.getElementById("now"),f=document.getElemen
 function until(t,bare){const m=Math.max(0,Math.round((t-new Date())/60000)),d=Math.floor(m/1440),h=Math.floor(m%1440/60),r=(d?d+" j "+h+" h "+String(m%60).padStart(2,"0"):h?h+" h "+String(m%60).padStart(2,"0"):m+" min");return r}
 setInterval(()=>{
   document.querySelectorAll("[data-cd]").forEach(e=>e.textContent=until(new Date(+e.dataset.cd)));
-  if(view!=="chemin")return;
+  if(view!=="chemin"||!hasPlace())return;
   const D=islamicDay(new Date());
   const cs=D.steps[D.cur],g=!!(cs.p&&new Date()-cs.s<GRACE_MS);
   if((cs.k!==LASTCUR||g!==FOCUSGRACE)&&!$dlg.innerHTML){SCROLLNEXT=!USERMOVED;vChemin();return}
@@ -1078,7 +1112,7 @@ let PUSHING=null;
 async function pushSync(force){
   if(PUSHING){await PUSHING.catch(()=>{});if(!force)return}
   PUSHING=(async()=>{try{
-    if(!S.notifOn||notifSupport()!=="ok"||Notification.permission!=="granted")return;
+    if(!hasPlace()||!S.notifOn||notifSupport()!=="ok"||Notification.permission!=="granted")return;
     const reg=await navigator.serviceWorker.ready;let sub=await ensureSub(reg,force);
     /* Contrôle régulier : le serveur a-t-il bien nos rappels, et ses envois passent-ils ? */
     if(force||Date.now()-(S.stAt||0)>6*3600e3){try{
@@ -1095,6 +1129,7 @@ async function pushSync(force){
   try{await PUSHING}finally{PUSHING=null}
 }
 async function notifEnable(){
+  if(!hasPlace())throw new Error("Indique d'abord ta ville : les rappels suivent tes horaires de prière.");
   const perm=await Notification.requestPermission();
   if(perm!=="granted")throw new Error("Notifications refusées. Autorise-les pour Nahar dans les réglages du téléphone.");
   await ensureSub(await navigator.serviceWorker.ready,true);
@@ -1113,6 +1148,7 @@ function notifBox(){
   const o=notifOpts(),on=S.notifOn&&st==="ok"&&Notification.permission==="granted";
   const msg=st==="ios"?"Sur iPhone, ajoute d'abord l'appli à l'écran d'accueil (Partager, puis « Sur l'écran d'accueil »), puis ouvre-la depuis l'icône."
     :st==="no"?"Ce navigateur ne permet pas les notifications. Ouvre l'appli installée sur l'écran d'accueil."
+    :on&&!hasPlace()?"Activées, mais aucune ville n'est choisie : indique-la plus haut pour recevoir des rappels à la bonne heure."
     :on?"Activées pour "+esc(placeName())+". Elles arrivent même appli fermée, avec le son de notification du téléphone."+(S.pushAt?` Rappels remis au serveur le ${new Date(S.pushAt).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} (${S.pushN||"?"} rappels)${S.pushNext&&S.pushNext[0]>Date.now()?`, prochain : ${esc(S.pushNext[1])}`:""}.`:" Rappels pas encore remis au serveur : touche Tester puis rouvre l'appli.")+(S.pushSt&&S.pushSt.ok?` Dernier envoi réussi le ${new Date(S.pushSt.ok).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}.`:"")
     :"Désactivées.";
   return `<div class="box"><h3>Notifications</h3>
@@ -1196,41 +1232,38 @@ function openNotifSheet(){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){TICKI=0;tickRun()}});
 addEventListener("resize",()=>{clearTimeout(window.__tkr);window.__tkr=setTimeout(()=>{TICKI=Math.max(0,TICKI-1);tickRun()},400)});
 /* ---------- Premier lancement guidé ---------- */
-function onboarding(){
-  let k=0;const el=document.createElement("div");el.className="onb";el.setAttribute("role","dialog");el.setAttribute("aria-label","Prise en main");document.body.appendChild(el);
-  const done=()=>{try{localStorage.setItem("mq-onboarded","1")}catch(e){}el.classList.add("out");setTimeout(()=>el.remove(),400);route()};
-  const screens=[
-    ()=>`<span class="ok">Bienvenue dans Nahar</span><h2>Ta journée, du Maghrib au Maghrib</h2>
-      <ul><li><i>◆</i><span><b>Chemine</b> te montre la prochaine prière et ce que la Sunna recommande à chaque moment.</span></li>
-      <li><i>◆</i><span>Chaque pratique est donnée <b>avec sa source</b> et son degré d'authenticité. Touche-la pour lire le hadith.</span></li>
-      <li><i>◆</i><span><b>Coran, hadiths, jeûne, dhikr</b> : tout fonctionne aussi hors connexion.</span></li></ul>`,
-    ()=>`<span class="ok">Étape 2 sur 3</span><h2>Tes horaires de prière</h2>
-      <ul><li><i>◆</i><span>Ils sont calculés pour ta ville, directement sur ton téléphone.</span></li>
-      <li><i>◆</i><span>Ville actuelle : <b id="obcity">${esc(placeName())}</b></span></li></ul>
-      <div class="ob"><button class="pr" id="obgeo">Utiliser ma position</button></div>
-      <label style="display:grid;gap:6px;font-size:14px">Début des mois (Ramadan, Aïds) selon<select id="obref" style="padding:11px;border-radius:12px;font-size:15px">${Object.entries(HREF).map(([k,v])=>`<option value="${k}" ${S.href===k?"selected":""}>${v}</option>`).join("")}</select></label>
-      <p class="om" id="obm">Tu peux aussi choisir ta ville et la méthode de calcul dans Réglages.</p>`,
-    ()=>{const st=notifSupport(),on=notifActive();return `<span class="ok">Étape 3 sur 3</span><h2>Ne manque aucune prière</h2>
-      <ul><li><i>◆</i><span>Une notification <b>à l'heure de chaque prière</b>.</span></li>
-      <li><i>◆</i><span>La veille au Maghrib, un rappel pour le <b>jeûne du lundi, du jeudi et des jours blancs</b>.</span></li></ul>
-      ${st==="ok"?`<div class="ob"><button class="pr" id="obon">${on?"Notifications activées":"Activer les notifications"}</button><button id="obtest">Tester</button></div>
-        <p class="om" id="obm">${on?"Touche Tester pour vérifier.":"Le téléphone va te demander l'autorisation : touche Autoriser."}</p>`
-      :st==="ios"?`<p class="om">Sur iPhone : touche Partager dans Safari, puis « Sur l'écran d'accueil ». Ouvre ensuite Nahar depuis son icône et active les notifications dans Réglages.</p>`
-      :`<p class="om">Tu pourras les activer plus tard dans Réglages.</p>`}`}
-  ];
-  const show=()=>{
-    el.innerHTML=`<div class="os">${screens[k]()}</div><div class="of"><button id="obskip">${k<2?"Passer":""}</button><div class="dots">${screens.map((_,i)=>`<i class="${i===k?"on":""}"></i>`).join("")}</div><button class="nx" id="obnx">${k<2?"Suivant":"Commencer"}</button></div>`;
-    const m=t=>{const e=document.getElementById("obm");if(e)e.textContent=t};
-    document.getElementById("obnx").onclick=()=>{if(k<2){k++;show()}else done()};
-    const sk=document.getElementById("obskip");if(k<2)sk.onclick=done;
-    const rf=document.getElementById("obref");if(rf)rf.onchange=()=>{S.href=rf.value;save()};
-    const g=document.getElementById("obgeo");if(g)g.onclick=()=>{m("Localisation…");S.autoLoc=true;locate().then(()=>{document.getElementById("obcity").textContent=placeName();m("C'est fait. Tes horaires sont calculés pour "+placeName()+".")}).catch(e=>m(e.message))};
-    const a=document.getElementById("obon");if(a)a.onclick=()=>{if(notifActive()){m("Déjà activées. Touche Tester.");return}m("Activation…");notifEnable().then(()=>{a.textContent="Notifications activées";m("C'est fait. Touche Tester pour vérifier.")}).catch(e=>m(e.message))};
-    const t=document.getElementById("obtest");if(t)t.onclick=()=>{m("Envoi d'une notification de test…");notifTest().then(()=>m("Envoyée : elle arrive dans quelques secondes.")).catch(e=>m(e.message))};
-  };
-  show();
+/* Première ouverture : le lieu, la prochaine prière aussitôt, puis les notifications. Le hadith vient dès la 2e ouverture. */
+function nextPrayer(){
+  const now=new Date(),D=islamicDay(now),T=D.B;
+  return [["Maghrib",D.A.maghrib],["Isha",D.A.isha],["Fajr",T.fajr],["Dhuhr",T.dhuhr],["Asr",T.asr],["Maghrib",T.maghrib]].find(x=>x[1]>now);
 }
-if(FIRSTRUN)(function obStart(){if(document.querySelector(".splash:not(.out)")){setTimeout(obStart,300);return}onboarding()})();
+function onboarding(){
+  const el=document.createElement("div");el.className="onb";el.setAttribute("role","dialog");el.setAttribute("aria-label","Prise en main");document.body.appendChild(el);
+  const st=notifSupport(),withNotif=st==="ok"||st==="ios";
+  const done=()=>{try{localStorage.setItem("mq-onboarded","1")}catch(e){}el.classList.add("out");setTimeout(()=>el.remove(),400);SCROLLNEXT=true;route();setTimeout(installBanner,1800)};
+  const page=(k,html,skip,next)=>{
+    el.innerHTML=`<div class="os">${html}</div><div class="of"><button id="obskip">${skip?"Plus tard":""}</button>${withNotif?`<div class="dots"><i class="${k===0?"on":""}"></i><i class="${k===1?"on":""}"></i></div>`:""}<button class="nx" id="obnx" ${next?"":"hidden"}>${next||""}</button></div>`;
+    document.getElementById("obskip").onclick=skip||null};
+  const place=()=>{
+    page(0,`<span class="ok">Bienvenue dans Nahar</span><h2>Où pries-tu ?</h2><p class="ol">Pour afficher tes heures de prière exactes.</p><div class="ob" id="obplace"></div>`,()=>withNotif?notif():done());
+    placeAsk(document.getElementById("obplace"),found)};
+  const found=()=>{
+    const [n,t]=nextPrayer();
+    page(0,`<span class="ok">${esc(placeName())}</span><p class="ol">Prochaine prière</p><h2 class="on">${n} <b>${hm(t)}</b></h2><p class="ol">dans <span data-cd="${t.getTime()}">${until(t)}</span></p>
+      <div class="ob"><button id="obch">Changer de ville</button></div>`,null,withNotif?"Continuer":"Commencer");
+    document.getElementById("obch").onclick=place;document.getElementById("obnx").onclick=()=>withNotif?notif():done()};
+  const notif=()=>{
+    page(1,`<h2>Un rappel à chaque prière ?</h2><p class="ol">Une notification à l'heure de la prière, et la veille des jeûnes du lundi, du jeudi et des jours blancs.</p>
+      ${st==="ios"?`<p class="om">Sur iPhone : touche Partager dans Safari, puis « Sur l'écran d'accueil ». Ouvre ensuite Nahar depuis son icône et active les notifications dans Réglages.</p>`
+      :hasPlace()?`<div class="ob"><button class="pr" id="obon">Activer les notifications</button></div><p class="om" id="obm" role="status">Ton téléphone te demandera l'autorisation.</p>`
+      :`<p class="om">Indique d'abord ta ville sur l'écran Chemine, puis active-les dans Réglages.</p>`}`,st==="ok"&&hasPlace()?done:null,st==="ok"&&hasPlace()?"":"Commencer");
+    const nx=document.getElementById("obnx"),on=document.getElementById("obon"),m=t=>{const e=document.getElementById("obm");if(e)e.textContent=t};
+    nx.onclick=done;
+    if(on)on.onclick=()=>{on.disabled=true;m("Activation…");notifEnable().then(()=>{on.hidden=true;m("C'est fait. Premier rappel à la prochaine prière.");document.getElementById("obskip").textContent="";nx.textContent="Commencer";nx.hidden=false})
+      .catch(e=>{on.disabled=false;m(e.message)})}};
+  place();
+}
+if(FIRSTRUN)onboarding();
 /* ---------- Rappels : fichiers calendrier (.ics) ---------- */
 const ICS_KINDS={
   prieres:{n:"Prières",d:"Les cinq prières à l'heure, avec les invocations d'après la prière."},
@@ -1283,6 +1316,7 @@ function buildICS(kind,nDays){
   return L.map(l=>{let o="";while(l.length>74){o+=l.slice(0,74)+"\r\n ";l=l.slice(74)}return o+l}).join("\r\n");
 }
 async function downloadICS(kind){
+  if(!hasPlace()){const e=document.getElementById("icsmsg");if(e)e.textContent="Choisis d'abord ta ville, plus haut.";return}
   const txt=buildICS(kind,60),name="au-quotidien-"+kind+".ics",msg=t=>{const m=document.getElementById("icsmsg");if(m)m.textContent=t};
   try{
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/calendar"}));a.download=name;document.body.appendChild(a);a.click();a.remove();
@@ -1694,17 +1728,17 @@ function vReglages(){
   $app.innerHTML=`<div class="pagehead"><h1>Réglages</h1><p>Les horaires et la chronologie en dépendent.</p></div>
   <div class="box">
     <h3>Ma position</h3>
-    <p style="margin:0"><b>${esc(placeName())}</b> <span class="src">(${LL()[0].toFixed(2)}, ${LL()[1].toFixed(2)})</span></p>
+    <p style="margin:0">${hasPlace()?`<b>${esc(placeName())}</b> <span class="src">(${LL()[0].toFixed(2)}, ${LL()[1].toFixed(2)})</span>`:"<b>Aucune ville choisie</b>"}</p>
     <div class="row"><button class="btn primary" id="geo">Me localiser</button></div>
     <form class="row" id="cityf" style="flex-wrap:nowrap"><input class="search" id="cityq" type="text" placeholder="Ou chercher une ville" aria-label="Chercher une ville" autocomplete="off"><button class="btn" type="submit">Chercher</button></form>
     <div class="cards" id="cityres"></div>
     <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="autoloc" ${S.autoLoc===false?"":"checked"}> Mettre à jour ma position automatiquement</label>
     <p class="src" style="margin:0" id="geomsg">À chaque ouverture, si tu as changé de ville, l'appli le signale et recalcule les horaires. La position reste sur le téléphone.</p>
-    <label for="city">Ou une ville de la liste<select id="city"><option value="">—</option>${Object.keys(CITIES).map(c=>`<option ${!S.loc&&c===S.city?"selected":""}>${c}</option>`).join("")}</select></label>
+    <label for="city">Ou une ville de la liste<select id="city"><option value="">—</option>${Object.keys(CITIES).map(c=>`<option ${hasPlace()&&!S.loc&&c===S.city?"selected":""}>${c}</option>`).join("")}</select></label>
     <label for="method">Méthode de calcul de Fajr et Isha<select id="method">${Object.entries(METHODS).map(([k,v])=>`<option value="${k}" ${k===S.method?"selected":""}>${v.n}</option>`).join("")}</select></label>
     <div class="grid2"><label for="asr">Asr<select id="asr"><option value="1" ${S.asr==1?"selected":""}>Majorité (ombre ×1)</option><option value="2" ${S.asr==2?"selected":""}>Hanafite (ombre ×2)</option></select></label>
     <label for="bed">Rappel « avant de dormir » (agenda)<input type="time" id="bed" value="${esc(S.bed)}"></label></div>
-    <p class="src" style="margin:0">Aujourd'hui : Fajr ${hm(T.fajr)} · Lever ${hm(T.sunrise)} · Dhuhr ${hm(T.dhuhr)} · Asr ${hm(T.asr)} · Maghrib ${hm(T.maghrib)}. Compare-les une fois avec ta mosquée et ajuste la méthode si besoin.</p>
+    <p class="src" style="margin:0">${hasPlace()?`Aujourd'hui : Fajr ${hm(T.fajr)} · Lever ${hm(T.sunrise)} · Dhuhr ${hm(T.dhuhr)} · Asr ${hm(T.asr)} · Maghrib ${hm(T.maghrib)}. Compare-les une fois avec ta mosquée et ajuste la méthode si besoin.`:"Choisis ta ville pour voir tes horaires."}</p>
   </div>
   <div class="box"><h3>Début des mois hégiriens</h3>
     <label for="href">Début des mois suivi par ta communauté<select id="href">${Object.entries(HREF).map(([k,v])=>`<option value="${k}" ${S.href===k?"selected":""}>${v}</option>`).join("")}</select></label>
@@ -1716,10 +1750,10 @@ function vReglages(){
     <p class="src" style="margin:0">Aucun organisme français ne publie ses annonces sous une forme que l'appli peut lire. Si ta mosquée annonce un autre jour, utilise la correction. Allah seul sait. والله أعلم</p></div>
   ${notifBox()}
   <div class="box"><h3>Rappels dans l'agenda</h3>
-    <p style="margin:0">Les rappels passent par l'agenda du téléphone : ils sonnent même appli fermée. Chaque fichier couvre les 60 prochains jours pour ${esc(placeName())} ; recrée-les tous les deux mois ou après un changement de ville.</p>
+    <p style="margin:0">Les rappels passent par l'agenda du téléphone : ils sonnent même appli fermée. Chaque fichier couvre les 60 prochains jours pour ${hasPlace()?esc(placeName()):"ta ville"} ; recrée-les tous les deux mois ou après un changement de ville.</p>
     <div class="cards">${Object.entries(ICS_KINDS).map(([k,v])=>`<button class="card" data-ics="${k}"><span class="t">Ajouter : ${esc(v.n)}</span><span class="r">${esc(v.d)}</span></button>`).join("")}</div>
     <p class="src" id="icsmsg" style="margin:0"></p></div>`;
-  const up=()=>{if(city.value){S.city=city.value;S.loc=null;S.autoLoc=false}S.method=method.value;S.asr=+asr.value;S.bed=bed.value||"22:30";save();vReglages()};
+  const up=()=>{if(city.value){S.city=city.value;S.cityOk=1;S.loc=null;S.autoLoc=false}S.method=method.value;S.asr=+asr.value;S.bed=bed.value||"22:30";save();vReglages()};
   const gm=t=>{const m=document.getElementById("geomsg");if(m)m.textContent=t};
   document.getElementById("autoloc").onchange=e=>{S.autoLoc=e.target.checked;save();if(S.autoLoc){LASTAUTO=0;autoLocate()}};
   document.getElementById("geo").onclick=()=>{gm("Localisation…");S.autoLoc=true;locate().then(()=>vReglages()).catch(e=>gm(e.message))};
@@ -1742,6 +1776,7 @@ function vReglages(){
 const ACCUEIL=[{"id":5348,"fr":"Ne méprise rien du bien, ne serait-ce que de rencontrer ton frère avec un visage souriant. \"","ar":"لا تحقرن من المعروف شيئا، ولو أن تلقى أخاك بوجه طلق","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":5346,"fr":"Tout acte de bien est une aumône.","ar":"كل معروف صدقة","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî d'après le hadith de Jâbir et rapporté par Muslim d'après le hadith de Hudhayfah]"},{"id":5351,"fr":"Le fort n'est pas celui qui terrasse autrui, le fort, c'est celui qui maîtrise sa personne au moment de la colère.","ar":"ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":5354,"fr":"Quiconque indique un bien a la même récompense que celui qui l’accomplit","ar":"من دل على خير فله مثل أجر فاعله","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":5437,"fr":"Quiconque croit en Allah et au Jour Dernier, qu'il dise du bien ou qu'il se taise","ar":"من كان يؤمن بالله واليوم الآخر فليقل خيرا أو ليصمت","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":5440,"fr":"Celui qui n’est pas miséricordieux, on ne lui fera pas miséricorde !","ar":"مَنْ لَا يَرْحَم لَا يُرْحَمُ!","g":"[Authentique]","ref":"[Rapporté par Al-Bukhârî et Muslim]"},{"id":5496,"fr":"L’invocation c'est l’adoration !","ar":"الدعاء هو العبادة","g":"[Authentique]","ref":"[Rapporté par Abû Dâwud, At-Tirmidhî, Ibn Mâjah et Ahmad]"},{"id":5866,"fr":"Facilitez et ne rendez pas difficile ! Annoncez de bonnes nouvelles et ne faites pas fuir !","ar":"يسروا ولا تعسروا، وبشروا ولا تنفروا","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":65255,"fr":"De la perfection de l’Islam de l’homme : délaisser ce qui ne le regarde pas.","ar":"من حسن إسلام المرء تركه ما لا يعنيه","g":"[An-Nawawî (qu'Allah lui fasse miséricorde) a dit : \" Hadith bon. \"]","ref":"[Rapporté par At-Tirmidhî et d'autres]"},{"id":4560,"fr":"Certes, les œuvres ne valent que par les intentions et chaque individu sera rétribué en fonction de son intention","ar":"إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":4309,"fr":"La religion, c’est la sincérité","ar":"الدين النصيحة","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":4308,"fr":"La bonté c'est le bon comportement. Quant au péché, c'est ce qui s'agite dans ta poitrine et que tu répugnerais que les gens apprennent.","ar":"البر حسن الخلق، والإثم ما حاك في صدرك، وكرهت أن يطلع عليه الناس","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":5507,"fr":"Deux paroles sont légères sur la langue, lourdes dans la Balance et aimées auprès du Tout-Miséricordieux","ar":"كلمتان خفيفتان على اللسان، ثقيلتان في الميزان، حبيبتان إلى الرحمن","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":4568,"fr":"Chaque jour où le soleil se lève, la personne doit s’acquitter d’une aumône","ar":"كل سلامى من الناس عليه صدقة","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":4302,"fr":"Crains Allah où que tu sois ! Fais suivre la mauvaise action par la bonne action, elle l’effacera ; et comporte-toi avec les gens d'un bon comportement.","ar":"اتق الله حيثما كنت، وأتبع السيئة الحسنة تمحها، وخالق الناس بخلق حسن","g":"[At-Tirmidhî a dit : \" Hadith bon. \"]","ref":"[Rapporté par At-Tirmidhî]"},{"id":3055,"fr":"La pudeur n'apporte que du bien.","ar":"الحياء لا يأتي إلا بخير","g":"[Authentique]","ref":"[Rapporté par Muslim - Rapporté par Al-Bukhârî et Muslim]"},{"id":3074,"fr":"L’homme est avec ceux qu'il a aimés.","ar":"المرء مع من أحب","g":"[Authentique dans ses deux versions]","ref":"[Rapporté par Al-Bukhârî et Muslim dans ses deux versions]"},{"id":3295,"fr":"La patience se manifeste lors du premier choc.","ar":"إنما الصبر عند الصدمة الأولى","g":"[Authentique]","ref":"[Rapporté par Al-Bukhârî et Muslim]"},{"id":3621,"fr":"L’homme le plus digne [de l’amour et de la miséricorde] d’Allah est celui qui salue le premier.","ar":"إن أَوْلَى الناس بالله من بَدَأَهُمْ بالسلام","g":"[Authentique]","ref":"[Rapporté par At-Tirmidhî - Rapporté par Abû Dâwud]"},{"id":3710,"fr":"« Le meilleur des hommes est celui qui vit longtemps et fait de bonnes œuvres. »","ar":"خير الناس من طال عمره وحسن عمله","g":"[Authentique]","ref":"[Rapporté par At-Tirmidhî - Rapporté par Aḥmad - Rapporté par Ad-Dârimî]"},{"id":4191,"fr":"Celui qui sort à la recherche du savoir est dans le sentier d'Allah jusqu'à ce qu'il revienne.","ar":"من خَرج في طلب العلم فهو في سَبِيلِ الله حتى يرجع","g":"[Bon]","ref":"[Rapporté par At-Tirmidhî]"},{"id":4204,"fr":"Celui à qui Allah veut du bien, Il l’éprouve","ar":"من يرد الله به خيرا يصب منه","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî]"},{"id":4319,"fr":"Allah a certes prescrit la bienfaisance en toute chose !","ar":"إن الله كتب الإحسان على كل شيء","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":4704,"fr":"Sois dans ce bas-monde comme si tu étais un étranger ou comme quelqu’un de passage !","ar":"كن في الدنيا كأنك غريب أو عابر سبيل","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî]"},{"id":4717,"fr":"Aucun de vous ne croira vraiment jusqu'à ce qu'il aime pour son frère ce qu'il aime pour lui-même.","ar":"لا يؤمن أحدكم، حتى يحب لأخيه ما يحب لنفسه","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":4797,"fr":"Celui qui se repent avant que le soleil ne se lève de son couchant, Allah accepte son repentir.","ar":"مَنْ تَابَ قَبْلَ أَنْ تَطْلُعَ الشَّمْسُ مِنْ مَغْرِبِهَا تَابَ اللهُ عَلَيْهِ","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":4928,"fr":"Le croyant ne se fait pas piquer deux fois depuis le même endroit.","ar":"لا يلدغ المؤمن من جحر واحد مرتين","g":"[Authentique]","ref":"[Rapporté par Al-Bukhârî et Muslim]"},{"id":5328,"fr":"L’injustice sera ténèbres au Jour de la Résurrection.","ar":"الظلم ظلمات يوم القيامة","g":"[Authentique dans ses deux versions]","ref":"[Rapporté par Muslim - Rapporté par Al-Bukhârî et Muslim]"},{"id":5361,"fr":"L’agrément d’Allah passe par l’agrément des parents, et Sa colère passe par la colère des parents.","ar":"رضا الله في رضا الوالدين، وسَخَطُ الله في سَخَطِ الوالدين","g":"[Bon car renforcé par d'autres chaînes de rapporteurs]","ref":"[Rapporté par At-Tirmidhî]"},{"id":5363,"fr":"Mange, bois, habille-toi et fais l'aumône, sans excès ni orgueil.","ar":"كُلْ، واشربْ، والبسْ، وتصدقْ في غير سَرَفٍ، ولا مَخِيْلَة","g":"[Bon]","ref":"[Rapporté par Ibn Mâjah - Rapporté par Al-Bûkhârî en annotation, mais sous une formulation catégorique - Rapporté par Aḥmad]"},{"id":5383,"fr":"Lisez le Coran car il viendra, certes, le Jour de la Résurrection intercéder au profit de ses compagnons.","ar":"اقرؤوا القرآن فإنه يأتي يوم القيامة شفيعا لأصحابه","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":5435,"fr":"Quiconque a accompli la prière de l’aube est placé sous la protection d’Allah","ar":"من صلى صلاة الصبح فهو في ذمة الله","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":5478,"fr":"La pudeur fait partie de la foi","ar":"الحياء من الإيمان","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":5518,"fr":"Celui à qui Allah veut du bien, Il lui fait comprendre la Religion","ar":"من يرد الله به خيرا يفقهه في الدين","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":5803,"fr":"Les meilleurs d’entre vous sont certes ceux qui ont les meilleurs comportements.","ar":"إن من خياركم أحسنكم أخلاقا","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":5805,"fr":"Allah a dit : \"Dépense, ô Fils d'Adam ! Je dépenserai pour toi.\"","ar":"قال الله: أنفق يا ابن آدم أنفق عليك","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":5913,"fr":"Le meilleur d'entre vous est celui qui a appris le Coran et l'a enseigné.","ar":"خيركم من تعلم القرآن وعلمه","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî]"},{"id":6057,"fr":"La nourriture de deux est suffisante pour trois et la nourriture de trois est suffisante pour quatre.","ar":"طعام الاثنين كافي الثلاثة، وطعام الثلاثة كافي الأربعة","g":"[Authentique]","ref":"[Rapporté par Muslim - Rapporté par Al-Bukhârî et Muslim]"},{"id":6271,"fr":"Quiconque nourrit un jeûneur [pour la rupture du jeûne] aura la même récompense que lui.","ar":"من فطر صائمًا كان له مثل أجره","g":"[Authentique]","ref":"[Rapporté par Ibn Mâjah - Rapporté par At-Tirmidhî - Rapporté par An-Nassâ'î - Rapporté par Aḥmad - Rapporté par Ad-Dârimî]"},{"id":8879,"fr":"Si tu épies les erreurs des musulmans, tu les auras dépravés ou presque.","ar":"إنك إن اتَّبَعْتَ عَوْرَاتِ المسلمين أفْسَدْتَهُم، أو كِدْتَ أن تُفْسِدَهُم","g":"[Authentique]","ref":"[Rapporté par Abû Dâwud]"},{"id":10847,"fr":"Embellissez le Coran avec vos voix !","ar":"زينوا القرآن بأصواتكم","g":"[Authentique]","ref":"[Rapporté par Ibn Mâjah - Rapporté par An-Nassâ'î - Rapporté par Abû Dâwud - Rapporté par Aḥmad]"},{"id":11203,"fr":"Lorsqu'Allah veut du bien pour un serviteur, Il l’utilise avant sa mort.","ar":"إذا أراد الله بعبد خيرا استعمله قبل موته","g":"[Authentique]","ref":"[Rapporté par Aḥmad]"},{"id":58110,"fr":"Le meilleur mariage est le plus facile !","ar":"خير النكاح أيسره","g":"[Authentique]","ref":"[Rapporté par Abû Dâwud]"},{"id":65089,"fr":"Quiconque construit une mosquée pour Allah, alors Allah lui construit son équivalent au Paradis.","ar":"من بنى مسجدا لله بنى الله له في الجنة مثله","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":66519,"fr":"Délaisse ce qui te jette dans le doute pour ce qui ne suscite aucun doute.","ar":"دع ما يريبك إلى ما لا يريبك","g":"[Authentique]","ref":"[Rapporté par At-Tirmidhî et An-Nassâ'î]"},{"id":66531,"fr":"Pas de préjudice ni riposte préjudiciable.","ar":"لا ضرر ولا ضرار","g":"[Bon]","ref":"[Rapporté par Ibn Mâjah, Ad-Dâraqutnî et d'autres de manière Musnad]"},{"id":3441,"fr":"La prière en groupe est supérieure à la prière individuelle de vingt-sept degrés.","ar":"صلاة الجماعة أفضل من صلاة الفذ بسبع وعشرين درجة","g":"[Authentique]","ref":"[Rapporté par Al-Bukhârî et Muslim]"},{"id":3588,"fr":"Le siwâk est une purification pour la bouche et une satisfaction du Seigneur.","ar":"السواك مطهرة للفم، مرضاة للرب","g":"[Authentique]","ref":"[Rapporté par An-Nassâ'î et Ahmad]"},{"id":3368,"fr":"L'ornement du croyant atteindra ce qu'atteint l'eau des ablutions.","ar":"تبلغ الحلية من المؤمن حيث يبلغ الوضوء","g":"[Authentique]","ref":"[Rapporté par Muslim dans ses deux versions - Rapporté par Al-Bukhârî et Muslim]"},{"id":5474,"fr":"Certes, le plus détesté des hommes auprès d'Allah est le querelleur invétéré.","ar":"إن أبغض الرجال إلى الله الألد الخصم","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":4188,"fr":"Quiconque effectue une dépense dans le sentier d’Allah, elle lui sera inscrite sept cents fois !","ar":"مَنْ أَنْفَقَ نَفَقَةً في سَبِيل الله كُتب له سَبْعُمِائَةِ ضِعْفٍ","g":"[Authentique]","ref":"[Rapporté par At-Tirmidhî - Rapporté par An-Nassâ'î - Rapporté par Aḥmad]"},{"id":6267,"fr":"Quiconque emprunte une voie à la recherche d'un savoir, Allah lui facilite [grâce à cela] une voie vers le Paradis","ar":"من سلك طريقًا يبتغي فيه علمًا سهل الله له طريقًا إلى الجنة","g":"[Bon]","ref":"[Rapporté par Ibn Mâjah - Rapporté par At-Tirmidhî - Rapporté par Abû Dâwud - Rapporté par Aḥmad - Rapporté par Ad-Dârimî]"},{"id":65047,"fr":"N'apprenez pas la science pour vous en pavaner auprès des savants, ni pour vous disputer avec les ignorants","ar":"لا تعلموا العلم لتباهوا به العلماء، ولا لتماروا به السفهاء","g":"[Authentique]","ref":"[Rapporté par Ibn Mâjah]"},{"id":66522,"fr":"Ô jeune homme ! Je vais t’enseigner quelques paroles : préserve (les droits d') Allah, Il te préservera ; préserve (les droits d') Allah","ar":"يا غلام إني أعلمك كلمات: احفظ الله يحفظك، احفظ الله تجده تجاهك، إذا سألت فاسأل الله، وإذا استعنت فاستعن بالله","g":"[Authentique]","ref":"[Rapporté par At-Tirmidhî et d'autres]"},{"id":10118,"fr":"Allah n’enlèvera pas le savoir en l’arrachant aux gens, mais il enlèvera le savoir en enlevant les savants","ar":"إن الله لا يقبض العلم انتزاعًا يَنْتَزعهُ مِنَ النَّاسِ، وَلكِنْ يَقْبِضُ العِلْمَ بِقَبْضِ العُلَمَاءِ","g":"[Authentique]","ref":"[Rapporté par Al-Bukhârî et Muslim]"},{"id":4182,"fr":"Ô Messager d’Allah ! Quelle est la personne qui mérite le plus que je lui tienne bonne compagnie ? Ta mère, puis ta mère, puis ta mère, ensuite ton père et enfin du plus proche au plus proche.","ar":"يا رسول الله، مَنْ أحقُّ بِحُسْن الصُّحبة؟ قال: أمك، ثم أمك، ثم أمك، ثم أباك، ثم أَدْنَاكَ أَدْنَاكَ","g":"[Authentique]","ref":"[Rapporté par Muslim - Rapporté par Al-Bukhârî et Muslim]"},{"id":3260,"fr":"Retourne auprès de tes parents et tiens leur compagnie de la plus belle des manières !","ar":"فارجع إلى والديك، فأحسن صحبتُهما","g":"[Authentique]","ref":"[Rapporté par Al-Bukhârî et Muslim]"},{"id":3044,"fr":"Les péchés majeurs sont : l’association à Allah, la désobéissance aux parents, le meurtre et le faux serment","ar":"الكبائر: الإشراك بالله، وعقوق الوالدين، وقتل النفس، واليمين الغموس","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî]"},{"id":3083,"fr":"N’est pas des nôtres celui qui ne fait pas preuve de miséricorde envers nos jeunes et n’honore pas nos anciens.","ar":"ليس منا من لم يرحم صغيرنا، ويعرف شرف كبيرنا","g":"[Authentique]","ref":"[Rapporté par At-Tirmidhî - Rapporté par Abû Dâwud - Rapporté par Aḥmad]"},{"id":6460,"fr":"Lorsque l'homme dépense pour sa famille et en escompte la récompense, c'est pour lui une aumône.","ar":"إذا أنفق الرجل على أهله يحتسبها فهو له صدقة","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":5352,"fr":"Que le jeune salue le vieux, que le passant salue celui qui est assis, et que le petit groupe salue le grand groupe.","ar":"ليسلم الصغير على الكبير، والمار على القاعد، والقليل على الكثير","g":"[Authentique]","ref":"[Rapporté par Al-Bukhârî et Muslim]"},{"id":4965,"fr":"Jibrîl (sur lui la paix) m'a tellement recommandé le voisin que j'ai pensé qu’il allait en faire un ayant droit à l’héritage.","ar":"ما زال يوصيني جبريل بالجار، حتى ظننت أنه سيورثه","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":4706,"fr":"Ne vous enviez pas, ne vous espionnez pas, ne vous haïssez pas, ne vous tournez pas le dos et ne surenchérissez pas les uns les autres sur une vente ! Soyez des serviteurs d’Allah, des frères !","ar":"لا تحاسدوا، ولا تناجشوا، ولا تباغضوا، ولا تدابروا، ولا يبع بعضكم على بيع بعض، وكونوا عباد الله إخوانا","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":4801,"fr":"Quiconque soulage un croyant d’une calamité parmi les calamités de ce bas monde, Allah le soulagera d’une calamité parmi les calamités du Jour de la Résurrection","ar":"من نفس عن مؤمن كربة من كرب الدنيا نفس الله عنه كربة من كرب يوم القيامة","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":5514,"fr":"Quiconque défend l’honneur de son frère en son absence, Allah éloignera le Feu de son visage au Jour de la Résurrection.","ar":"من رد عن عرض أخيه رد الله عن وجهه النار يوم القيامة","g":"[Authentique]","ref":"[Rapporté par At-Tirmidhî et Ahmad]"},{"id":5647,"fr":"Lorsque le musulman rend visite à son frère musulman qui est malade, il est dans l’un des vergers du Paradis jusqu’à ce qu’il reparte.","ar":"إن المسلم إذا عاد أخاه المسلم لم يزل في خرفة الجنة حتى يرجع","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":6256,"fr":"Il n'est pas un musulman qui rende visite à un musulman malade, au matin, sans que soixante-dix mille Anges ne prient sur lui","ar":"ما من مسلم يعود مسلما غدوة إلا صلى عليه سبعون ألف ملك","g":"[Authentique]","ref":"[Rapporté par Ibn Mâjah - Rapporté par At-Tirmidhî - Rapporté par Abû Dâwud - Rapporté par Aḥmad]"},{"id":3017,"fr":"Lorsque l'homme aime son frère, qu’il l’informe de son amour pour lui.","ar":"إذا أحب الرجل أخاه فليخبره أنه يحبه","g":"[Authentique]","ref":"[Rapporté par Aboû Dâoud, At-Tirmidhî, An-Nassâ'î dans \"As-Sounan Al-Koubrâ\" et par Aḥmad]"},{"id":5338,"fr":"Lorsque vous êtes trois, que deux ne fassent pas d’aparté à l’écart de l’autre car cela l’attriste. Mêlez-vous plutôt aux gens !","ar":"إذا كنتم ثلاثة فلا يتناجى اثنان دون الآخر، حتى تختلطوا بالناس؛ من أجل أن ذلك يحزنه","g":"[Authentique]","ref":"[Rapporté par Al-Bukhârî et Muslim]"},{"id":5500,"fr":"Vos biens ne suffiront jamais à contenter les gens, alors contentez-les plutôt avec un visage souriant et un bon comportement.","ar":"إنَّكُمْ لَا تَسَعُونَ النَّاسَ بِأَمْوَالِكُمْ، وَلَكِنْ لِيَسَعْهُمْ مِنْكُمْ بَسْطُ الْوَجْهِ وَحُسْنُ الْخُلُقِ","g":"[Bon car renforcé par d'autres chaînes de rapporteurs]","ref":"[Rapporté par Al-Ḥâkim]"},{"id":8309,"fr":"Prenez garde aux invocations de celui qui subit l’injustice, car elles montent au ciel comme si elles étaient des flammes !","ar":"اتقوا دعوات المظلوم فإنها تصعد إلى السماء كأنها شرار","g":"[Authentique]","ref":"[Rapporté par Al-Ḥâkim]"},{"id":5942,"fr":"Ne vous informerais-je pas de ce qu’est le commérage ? C’est la calomnie colportée parmi les gens.","ar":"ألا هل أُنَبِّئُكم ما العَضْهُ؟ هي النَّمِيمَةُ القَالَةُ بينَ النَّاس","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":8877,"fr":"Lorsque l'homme dit : « Les gens sont perdus ! », il est le plus perdu d'entre eux !","ar":"إذا قال الرَّجُل: هَلَكَ الناس، فهو أَهْلَكُهُم","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":3344,"fr":"Parlez aux gens de ce qu’ils peuvent comprendre, voulez-vous que l'on démente Allah et Son Prophète ?","ar":"حدثوا الناس بما يعرفون، أتريدون أن يُكذَّب اللهُ ورسولهُ","g":"[Authentique]","ref":"[Rapporté par Al-Bûkhârî]"},{"id":3395,"fr":"Ô gens ! Attention à l’exagération dans la religion ! En effet, ce qui a anéanti ceux avant vous est l’exagération.","ar":"أيها الناس، إياكم والغلو في الدين، فإنما أهلك من كان قبلكم الغلو في الدين","g":"[Authentique]","ref":"[Rapporté par Ibn Mâjah, An-Nassâ'î et Ahmad]"},{"id":3034,"fr":"Ô vous, les gens ! Faîtes preuve de quiétude ! Car la bonté ne se trouve certainement pas dans l'empressement !","ar":"يا أيها الناس، عليكم بالسكينة، فإن البر ليس بالإيضاع","g":"[Authentique]","ref":"[Rapporté par Al-Bukhârî et Muslim]"},{"id":5799,"fr":"Certes, par son bon comportement, le croyant atteint le degré de celui qui jeûne le jour et prie la nuit.\"","ar":"إن المؤمن ليدرك بحسن خلقه درجة الصائم القائم","g":"[Authentique d'après ses supports]","ref":"[Rapporté par Abû Dâwud et Ahmad]"},{"id":5491,"fr":"Ô Allah ! De la même façon que tu as parfait ma création, parfais mon comportement !","ar":"اللَّهُمَّ كَمَا حَسَّنْت خَلْقِي فَحَسِّنْ خُلُقِي","g":"[Authentique]","ref":"[Rapporté par Aḥmad]"},{"id":6984,"fr":"Il n'est pas convenable, pour un véridique, d'être imprécateur.","ar":"لا ينبغي لصِدِّيق أن يكون لعّانًا","g":"[Authentique]","ref":"[Rapporté par Muslim]"},{"id":66523,"fr":"Parmi ce que les gens ont retenu comme parole de la première prophétie, il y a : \" Si tu n’as pas honte, alors fais ce que tu souhaites !","ar":"إن مما أدرك الناس من كلام النبوة الأولى: إذا لم تستحي فاصنع ما شئت","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî]"},{"id":8265,"fr":"Alors, certes, le comportement du Prophète (qu'Allah le couvre d'éloges et le préserve) était le Coran.","ar":"فإن خلق نبي الله صلى الله عليه وسلم كان القرآن","g":"[Authentique]","ref":"[Rapporté par Muslim dans la phrase d'un long hadith]"},{"id":6180,"fr":"Parmi les gens, le Messager d’Allah (qu'Allah le couvre d'éloges et le préserve) était celui doté du meilleur comportement.","ar":"كان رسول الله صلى الله عليه وسلم أحسن الناس خلقا","g":"[Authentique]","ref":"[Rapporté par Al Bukhârî et Muslim]"},{"id":3853,"fr":"Le menteur n'est pas celui qui réconcilie les gens en attribuant des paroles bienveillantes, ou en disant du bien.","ar":"ليس الكذاب الذي يصلح بين الناس فينمي خيرا، أو يقول خيرا","g":"[Authentique]","ref":"[Rapporté par Al-Bukhârî et Muslim]"},{"id":66541,"fr":"Que ta langue reste toujours humide du rappel d’Allah","ar":"لا يزال لسانك رطبا من ذكر الله","g":"[Authentique]","ref":"[Rapporté par Ahmad, At-Tirmidhî, Ibn Mâjah et Ibn Hibbân]"}];
 (function(){
   const el=document.getElementById("splash"),inn=document.getElementById("splashIn");
+  if(FIRSTRUN){el.remove();document.documentElement.classList.remove("boot");return}
   // Pas de répétition tant que la moitié des hadiths n'a pas été vue
   let seen=[];try{seen=JSON.parse(localStorage.getItem("mq-seen-hadiths")||"[]")}catch(e){}
   const pool=ACCUEIL.map((x,k)=>k).filter(k=>!seen.includes(ACCUEIL[k].id));
@@ -1749,16 +1784,18 @@ const ACCUEIL=[{"id":5348,"fr":"Ne méprise rien du bien, ne serait-ce que de re
   seen.push(ACCUEIL[i].id);seen=seen.slice(-Math.floor(ACCUEIL.length/2));
   try{localStorage.setItem("mq-seen-hadiths",JSON.stringify(seen))}catch(e){}
   const h=ACCUEIL[i],c=s=>String(s||"").replace(/[\[\]]/g,"").replace(/\s*"\s*$/,"");
-  inn.innerHTML=`<img src="icons/icon-512.png" alt=""><div class="sar">${esc(h.ar)}</div><div class="sfr ${c(h.fr).length>120?"long":""}">« ${esc(c(h.fr))} »</div><div class="sref">${esc(c(h.ref))} · ${esc(c(h.g))} · HadeethEnc n° ${h.id}</div><div class="sbar"><i></i></div>`;
+  inn.innerHTML=`<img src="icons/accueil-288.webp" alt=""><div class="sar">${esc(h.ar)}</div><div class="sfr ${c(h.fr).length>120?"long":""}">« ${esc(c(h.fr))} »</div><div class="sref">${esc(c(h.ref))} · ${esc(c(h.g))} · HadeethEnc n° ${h.id}</div><div class="sbar"><i></i></div>`;
   el.insertAdjacentHTML("beforeend",`<div class="tap" aria-hidden="true"><span class="ring"><i></i></span>Passer</div>`);
-  const hide=()=>{if(el.classList.contains("out"))return;el.classList.add("out");setTimeout(installBanner,1800);USERMOVED=false;centerNow(true);setTimeout(()=>el.remove(),500)};
+  const hide=()=>{if(el.classList.contains("out"))return;el.classList.add("out");document.documentElement.classList.remove("boot");setTimeout(installBanner,1800);USERMOVED=false;centerNow(true);setTimeout(()=>el.remove(),500)};
   let canSkip=false;el.onclick=()=>{if(canSkip)hide()};
   // Le compte de 3 secondes ne démarre qu'une fois le hadith réellement affiché à l'écran
   let started=false;
   const start=()=>{if(started||document.visibilityState!=="visible")return;started=true;
     requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.add("go");setTimeout(()=>{canSkip=true;el.classList.add("done")},3000)}))};
-  const ready=()=>{start();document.addEventListener("visibilitychange",start)};
-  Promise.race([document.fonts?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,1500))]).then(ready);
+  const ready=()=>{el.classList.add("show");start();document.addEventListener("visibilitychange",start)};
+  // Logo et polices prêts avant d'afficher : rien n'apparaît en retard ni ne bouge
+  const logo=inn.querySelector("img"),prets=[logo.decode?logo.decode().catch(()=>{}):0,...(document.fonts?[document.fonts.load('28px "Ruqaa Accueil"',"ا"),document.fonts.load('italic 600 28px "Cormorant Accueil"')].map(p=>p.catch(()=>{})):[])];
+  Promise.race([Promise.all(prets),new Promise(r=>setTimeout(r,1500))]).then(ready);
 })();
 try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 load("journee").then(d=>{J=d;route();syncHijri();syncOfficial();setInterval(()=>syncOfficial(),6*3600e3);autoLocate();setInterval(()=>syncHijri(),6*3600e3)}).catch(()=>{$app.innerHTML='<p class="loading">Les données n\'ont pas pu être chargées. Recharge la page.</p>'});
